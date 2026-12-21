@@ -26,6 +26,8 @@ class TicketOut(BaseModel):
     priority: str | None
     category: str | None
     message_id: str | None = None
+    match_reason: str | None = None
+    matched_by_subject: bool = False
     created_at: datetime
     updated_at: datetime
 

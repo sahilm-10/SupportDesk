@@ -134,7 +134,7 @@ Follow this plan one day at a time. Do not move to the next day until the **"Don
 | Day | What to Build | What to Learn on the Go | Done When |
 | :--- | :--- | :--- | :--- |
 | **Day 1 ✅** | Set up Git repo, FastAPI backend, PostgreSQL in Docker, create all database tables (`clients`, `users`, `tickets`, `messages`, `attachments`, `comments`, `assignments`, `audit_events`, `ai_runs`), and build an endpoint to create a ticket from a test payload. | Docker Compose basics, PostgreSQL schemas, FastAPI + SQLAlchemy/SQLModel. | Inserting a fake email creates a ticket row in PostgreSQL. |
-| **Day 2** | Implement the email threading rules (`Message-ID` deduplication, `In-Reply-To`, `References`, and 14-day `Re:` fallback) and write `pytest` unit tests for every case. | Email headers (`Message-ID`, `In-Reply-To`, `References`), unit testing with `pytest`. | All threading unit tests pass. |
+| **Day 2 ✅** | Implement the email threading rules (`Message-ID` deduplication, `In-Reply-To`, `References`, and 14-day `Re:` fallback) and write `pytest` unit tests for every case. | Email headers (`Message-ID`, `In-Reply-To`, `References`), unit testing with `pytest`. | All threading unit tests pass. |
 | **Day 3** | Build the Python IMAP poller (runs every minute), save attachments to a local folder, and enforce duplicate protection (`messages.message_id` unique constraint + last-seen UID). | IMAP protocol, Gmail/Outlook App Passwords, environment variables for secrets. | Sending two test emails creates two tickets; replying to one joins the right ticket. |
 | **Day 4** | Build the React + TypeScript + Vite UI: Ticket List (with tabs & filters), Ticket Detail view, teammate assignments, status transitions, and DB-backed in-app notifications. | React + TypeScript basics, fetching from FastAPI, role-based filtering. | You can assign a teammate and change ticket status on screen. |
 | **Day 5** | Add internal comments (visually distinct, never emailed), client replies via SMTP (preserving thread headers + storing new `Message-ID`), and the append-only `audit_events` log (no update/delete endpoints). | SMTP protocol, constructing reply headers so client email apps thread properly, append-only audit design. | Client reply sends via email, appears on the timeline, and the audit log shows every step. |
@@ -205,4 +205,11 @@ curl -X POST http://127.0.0.1:8000/tickets/test-email \
 3. **Append-only audit trail by design:** `audit_events` has no update or delete endpoints or methods—every state change (like `ticket_created`) is an immutable record with a JSON `payload`.
 4. **Graceful fallback for unknown clients:** Extracting the sender's email domain (`alice@acme.com` → `acme.com`) lets us auto-link known clients while safely defaulting unknown domains to `"Unassigned"` (`client_id = NULL`).
 5. **Docker healthchecks save debugging time:** Using `pg_isready` in `docker-compose.yml` ensures Postgres is actually ready to accept connections before the API connects.
+
+### Day 2 ✅ — Email Threading & Pytest Suite
+- Extracted email ingestion and threading into [threading.py](file:///Users/sahil/Desktop/SupportDesk/backend/app/services/threading.py) (`In-Reply-To` → `References` → 14-day open `Re:` fallback → new ticket) and wired `POST /tickets/test-email` to use it.
+- Added `matched_by_subject` flagging on `Message` and automatic `Waiting on client` → `In progress` transition on client replies.
+- Added 9 unit tests in [test_threading.py](file:///Users/sahil/Desktop/SupportDesk/backend/tests/test_threading.py) (`9 passed in 0.50s`).
+- For plain-English tech explanations, metrics, what failed, and what to improve, see [learnings.md](file:///Users/sahil/Desktop/SupportDesk/learnings.md).
+
 

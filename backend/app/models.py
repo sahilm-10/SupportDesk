@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -99,6 +100,9 @@ class Message(Base):
     in_reply_to: Mapped[str | None] = mapped_column(String(500), nullable=True)
     references: Mapped[str | None] = mapped_column(Text, nullable=True)
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    matched_by_subject: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
     sent_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
