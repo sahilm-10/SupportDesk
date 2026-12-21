@@ -188,3 +188,41 @@ class AIRun(Base):
     )
 
     ticket: Mapped[Ticket] = relationship(back_populates="ai_runs")
+
+
+class Notification(Base):
+    """Database-backed in-app notifications for assigned team members."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"), nullable=False)
+    message: Mapped[str] = mapped_column(String(500), nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class MailboxSetting(Base):
+    """IMAP mailbox connection and polling state."""
+
+    __tablename__ = "mailbox_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    imap_host: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    imap_port: Mapped[int] = mapped_column(Integer, nullable=False, default=993)
+    username: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    password: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    use_ssl: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_seen_uid: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_polled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_status: Mapped[str] = mapped_column(
+        String(500), nullable=False, default="Not configured"
+    )
+    smtp_host: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    smtp_port: Mapped[int] = mapped_column(Integer, nullable=False, default=587)

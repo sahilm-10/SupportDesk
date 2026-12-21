@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AuditEvent, Client, Message, Ticket, TicketStatus, utc_now
+from app.models import Attachment, AuditEvent, Client, Message, Ticket, TicketStatus, utc_now
 
 
 class DuplicateMessageError(Exception):
@@ -85,6 +86,33 @@ def find_matching_ticket(
     return None, "new_ticket"
 
 
+def _save_attachments(
+    db: Session,
+    *,
+    ticket_id: int,
+    message_id_pk: int,
+    attachments: list[dict] | None,
+    storage_dir: str,
+) -> None:
+    if not attachments:
+        return
+    ticket_dir = Path(storage_dir) / f"ticket_{ticket_id}"
+    ticket_dir.mkdir(parents=True, exist_ok=True)
+    for item in attachments:
+        raw_name = Path(item["file_name"]).name or "attachment.bin"
+        content: bytes = item["content_bytes"]
+        dest = ticket_dir / f"{uuid4().hex[:8]}_{raw_name}"
+        dest.write_bytes(content)
+        db.add(
+            Attachment(
+                message_id=message_id_pk,
+                file_name=raw_name,
+                size=len(content),
+                storage_path=str(dest),
+            )
+        )
+
+
 def ingest_incoming_email(
     db: Session,
     *,
@@ -95,8 +123,10 @@ def ingest_incoming_email(
     in_reply_to: str | None = None,
     references: str | None = None,
     sent_at: datetime | None = None,
+    attachments: list[dict] | None = None,
+    storage_dir: str = "storage",
 ) -> tuple[Ticket, Message, str]:
-    """Ingest an incoming email: deduplicate, thread into a ticket, and log audit events."""
+    """Ingest an incoming email: deduplicate, thread into a ticket, save attachments, and log audit events."""
     msg_id = (message_id or f"<{uuid4()}@test.local>").strip()
     existing_msg = db.scalar(select(Message).where(Message.message_id == msg_id))
     if existing_msg is not None:
@@ -144,6 +174,14 @@ def ingest_incoming_email(
         sent_at=sent_at or now,
     )
     db.add(message)
+    db.flush()
+    _save_attachments(
+        db,
+        ticket_id=ticket.id,
+        message_id_pk=message.id,
+        attachments=attachments,
+        storage_dir=storage_dir,
+    )
 
     if is_new_ticket:
         db.add(
