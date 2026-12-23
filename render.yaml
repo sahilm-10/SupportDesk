@@ -10,7 +10,10 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS
-        sync: false
+        fromService:
+          type: web
+          name: supportdesk-ui
+          property: host
       - key: AUTH_SECRET
         generateValue: true
       - key: AI_PROVIDER
@@ -21,3 +24,20 @@ services:
         value: llama-3.1-8b-instant
       - key: LLM_API_KEY
         sync: false
+
+  - type: web
+    name: supportdesk-ui
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: supportdesk-api
+          property: host

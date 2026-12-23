@@ -199,7 +199,15 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Support Desk API", version="0.4.0", lifespan=lifespan)
-_cors_list = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+_cors_list: list[str] = []
+for _origin in settings.cors_origins.split(","):
+    _o = _origin.strip().rstrip("/")
+    if not _o:
+        continue
+    if _o.startswith("http://") or _o.startswith("https://"):
+        _cors_list.append(_o)
+    else:
+        _cors_list.append(f"https://{_o}")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_list or ["*"],

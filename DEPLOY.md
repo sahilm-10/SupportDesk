@@ -1,74 +1,42 @@
-# Free Live Deployment Guide (Vercel + Render + Neon)
+# Free Live Deployment Guide (1-Click Render + Neon — No Vercel Needed)
 
-Deploy Support Desk **100% free** so you have a permanent live URL to put on your resume.
-
----
-
-## Architecture in Production (All Free Tiers)
-- **Frontend:** **Vercel** (Free Hobby tier — never sleeps)
-- **Backend (`FastAPI`):** **Render** (Free Web Service using `backend/Dockerfile`)
-- **Database (`PostgreSQL`):** **Neon** (Free permanent PostgreSQL — never expires)
-- **AI (Optional):** **Groq Free API** (`llama-3.1-8b-instant`, \$0) or `AI_PROVIDER=mock`
+Deploy both the **Backend (`supportdesk-api`)** and **Frontend (`supportdesk-ui`)** 100% free on **Render** using **Neon** for PostgreSQL, so you get a permanent live link for your resume.
 
 ---
 
-## Step 1: Push Your Code to GitHub
+## Step 1: Push Latest Changes to GitHub
 ```bash
 git add .
-git commit -m "Prepare Support Desk for free Vercel + Render + Neon deployment"
-git push -u origin main
+git commit -m "Enable 1-click Render Blueprint for frontend and backend"
+git push origin main
 ```
-*(Make sure `.env` is NOT committed — `.gitignore` already excludes it.)*
 
 ---
 
-## Step 2: Create a Free PostgreSQL Database on Neon
-1. Go to [neon.tech](https://neon.tech) and sign in with GitHub (free, no credit card).
-2. Create a project named `supportdesk`.
-3. Copy the **Connection String** (looks like `postgresql://neondb_owner:...@ep-xxx.aws.neon.tech/neondb?sslmode=require`).
+## Step 2: Copy Your Neon Database Connection String
+1. In the **Neon Console** (`console.neon.tech`), open your project.
+2. Click **Connect** → select **Connection string** → copy it (`postgresql://neondb_owner:...@ep-...neon.tech/neondb?sslmode=require`).
 
 ---
 
-## Step 3: Deploy the Backend on Render (Free)
-1. Go to [render.com](https://render.com) → **New +** → **Web Service** → connect your GitHub repo.
-2. Settings:
-   - **Root Directory:** `backend`
-   - **Runtime:** `Docker`
-   - **Instance Type:** `Free`
-   - **Health Check Path:** `/health`
-3. Add **Environment Variables**:
-   - `DATABASE_URL` = *(paste your Neon connection string)*
-   - `AUTH_SECRET` = *(any long random string)*
-   - `CORS_ORIGINS` = `http://localhost:5173` *(you'll update this with your Vercel URL in Step 5)*
-   - `AI_PROVIDER` = `mock` *(OR set `AI_PROVIDER=openai_compatible` and add a free `LLM_API_KEY` from [console.groq.com](https://console.groq.com))*
-4. Click **Deploy Web Service** and copy your Render URL (e.g. `https://supportdesk-api.onrender.com`).
-   - Verify `https://supportdesk-api.onrender.com/health` returns `{"status":"ok"}`.
+## Step 3: Deploy Everything in 1 Click on Render
+1. Open this Blueprint URL in your browser (sign in with GitHub if prompted):
+   **`https://render.com/deploy?repo=https://github.com/sahilm-10/SupportDesk`**
+2. Render automatically detects [render.yaml](file:///Users/sahil/Desktop/SupportDesk/render.yaml) and creates both:
+   - **`supportdesk-api`** (Free Docker backend, wired to your frontend CORS automatically)
+   - **`supportdesk-ui`** (Free Static Site frontend, wired to your backend URL automatically)
+3. When prompted for env vars:
+   - **`DATABASE_URL`**: paste your Neon connection string.
+   - **`LLM_API_KEY`**: leave blank if using `AI_PROVIDER=mock`, or paste a free Groq key from [console.groq.com](https://console.groq.com) and change `AI_PROVIDER` to `openai_compatible`.
+4. Click **Deploy Blueprint**!
+5. Once finished, open **`supportdesk-ui`** → copy its `https://supportdesk-ui-xxxx.onrender.com` URL and paste it onto your resume!
 
 ---
 
-## Step 4: Deploy the Frontend on Vercel (Free)
-1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import your GitHub repo.
-2. Settings:
-   - **Root Directory:** `frontend`
-   - **Framework Preset:** `Vite`
-3. Add **Environment Variable**:
-   - `VITE_API_URL` = `https://supportdesk-api.onrender.com` *(your Render URL, no trailing slash)*
-4. Click **Deploy** → copy your live Vercel link (e.g. `https://supportdesk-sahil.vercel.app`)!
-
----
-
-## Step 5: Allow Your Vercel URL in Backend CORS
-1. Go back to **Render** → your `supportdesk-api` service → **Environment**.
-2. Update `CORS_ORIGINS` to:
-   `https://supportdesk-sahil.vercel.app`
-3. Save (Render auto-restarts in ~30s).
-
----
-
-## Optional: Keep Render Awake for Resume Recruiters (Free)
-Render's free backend spins down after 15 minutes of inactivity. To keep it warm:
-1. Create a free monitor at [uptimerobot.com](https://uptimerobot.com) or [cron-job.org](https://cron-job.org).
-2. Ping `https://supportdesk-api.onrender.com/health` every **10 minutes**.
+## Optional: Keep the Free Backend Warm for Recruiters
+Render's free backend sleeps after 15 minutes of inactivity (~30s wake-up). To keep it instant:
+1. Sign up free at [uptimerobot.com](https://uptimerobot.com) or [cron-job.org](https://cron-job.org).
+2. Ping `https://<your-supportdesk-api>.onrender.com/health` every **10 minutes**.
 
 ---
 

@@ -13,7 +13,11 @@ import type {
   User,
 } from "./types";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const RAW_API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").trim().replace(/\/+$/, "");
+const API_BASE =
+  RAW_API_URL.startsWith("http://") || RAW_API_URL.startsWith("https://")
+    ? RAW_API_URL
+    : `https://${RAW_API_URL}`;
 const TOKEN_KEY = "supportdesk_token";
 
 export function getStoredToken(): string | null {
