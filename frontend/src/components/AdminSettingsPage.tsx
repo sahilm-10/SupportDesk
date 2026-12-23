@@ -101,6 +101,18 @@ export function AdminSettingsPage({
   const projectLeads = users.filter((u) => u.role === "lead");
 
   useEffect(() => {
+    if (!newProjClientId && clients.length > 0) {
+      setNewProjClientId(String(clients[0].id));
+    }
+  }, [clients, newProjClientId]);
+
+  useEffect(() => {
+    if (!newProjLeadId && projectLeads.length > 0) {
+      setNewProjLeadId(String(projectLeads[0].id));
+    }
+  }, [projectLeads, newProjLeadId]);
+
+  useEffect(() => {
     if (openProjectMenuId === null) return;
     const handleOutside = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest(".popover-wrap")) {

@@ -404,10 +404,18 @@ def create_client(
     db: Session = Depends(get_db),
 ) -> ClientOut:
     _require_admin(db, current_user.id if current_user else actor_id)
+    clean_name = payload.name.strip()
     domain = payload.email_domain.strip().lower()
-    if db.scalar(select(Client).where(Client.email_domain == domain)):
-        raise HTTPException(status_code=409, detail="Client domain already exists")
-    client = Client(name=payload.name.strip(), email_domain=domain)
+    if db.scalar(
+        select(Client).where(
+            or_(
+                func.lower(Client.name) == clean_name.lower(),
+                Client.email_domain == domain,
+            )
+        )
+    ):
+        raise HTTPException(status_code=409, detail="Client already exists")
+    client = Client(name=clean_name, email_domain=domain)
     db.add(client)
     db.commit()
     db.refresh(client)
@@ -460,7 +468,7 @@ def create_project(
     if dup is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A project with this name already exists for this client.",
+            detail="Project already exists for this client.",
         )
     if payload.lead_id is not None:
         lead_user = db.get(User, payload.lead_id)
