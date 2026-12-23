@@ -19,6 +19,48 @@ interface AdminSettingsPageProps {
 
 type SettingsTab = "email" | "users" | "projects";
 
+function MemberIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ color: "var(--text-muted)", flexShrink: 0 }}
+    >
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+
+function TeamGroupIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ color: "var(--text-secondary)", flexShrink: 0 }}
+    >
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
 export function AdminSettingsPage({
   currentUserId,
   mailbox,
@@ -53,9 +95,31 @@ export function AdminSettingsPage({
     return l ? String(l.id) : "";
   });
   const [newProjMemberIds, setNewProjMemberIds] = useState<number[]>([]);
+  const [openProjectMenuId, setOpenProjectMenuId] = useState<number | "new" | null>(null);
 
   const teamMembers = users.filter((u) => u.role === "member");
   const projectLeads = users.filter((u) => u.role === "lead");
+
+  const handleToggleExistingMember = async (project: Project, memberId: number) => {
+    const exists = project.member_ids.includes(memberId);
+    const nextIds = exists
+      ? project.member_ids.filter((id) => id !== memberId)
+      : [...project.member_ids, memberId];
+    try {
+      const updated = await api.updateProject(currentUserId, project.id, {
+        member_ids: nextIds,
+      });
+      onProjectsChange((prev) =>
+        prev.map((p) => (p.id === project.id ? updated : p))
+      );
+      onNotify(
+        exists ? "Removed team member from project" : "Added team member to project",
+        "success"
+      );
+    } catch (e) {
+      onNotify((e as Error).message, "error");
+    }
+  };
 
   return (
     <div>
@@ -82,7 +146,10 @@ export function AdminSettingsPage({
               key={item.id}
               type="button"
               className={`sidebar-link ${section === item.id ? "active" : ""}`}
-              onClick={() => setSection(item.id)}
+              onClick={() => {
+                setSection(item.id);
+                setOpenProjectMenuId(null);
+              }}
             >
               {item.label}
             </button>
@@ -282,11 +349,11 @@ export function AdminSettingsPage({
                   <tbody>
                     {users.map((u) => (
                       <tr key={u.id}>
-                        <td style={{ fontWeight: 500 }}>{u.name}</td>
+                        <td style={{ fontWeight: 500 }}>{displayName(u.name)}</td>
                         <td className="muted">{u.email}</td>
                         <td>
                           <select
-                            aria-label={`Role for ${u.name}`}
+                            aria-label={`Role for ${displayName(u.name)}`}
                             className="control-compact"
                             value={u.role}
                             onChange={async (e) => {
@@ -299,9 +366,9 @@ export function AdminSettingsPage({
                               onNotify("Role updated", "success");
                             }}
                           >
-                            <option value="member">member</option>
-                            <option value="lead">lead</option>
-                            <option value="admin">admin</option>
+                            <option value="member">Member</option>
+                            <option value="lead">Lead</option>
+                            <option value="admin">Admin</option>
                           </select>
                         </td>
                         <td>
@@ -351,7 +418,7 @@ export function AdminSettingsPage({
                     setNewUserName("");
                     setNewUserEmail("");
                     setNewUserPassword("password123");
-                    onNotify(`Added user ${created.name}`, "success");
+                    onNotify(`Added user ${displayName(created.name)}`, "success");
                   } catch (err) {
                     onNotify((err as Error).message, "error");
                   }
@@ -380,15 +447,16 @@ export function AdminSettingsPage({
                   onChange={(e) => setNewUserPassword(e.target.value)}
                 />
                 <select
+                  aria-label="New user role"
                   className="control-compact"
                   value={newUserRole}
                   onChange={(e) =>
                     setNewUserRole(e.target.value as "member" | "lead" | "admin")
                   }
                 >
-                  <option value="member">member</option>
-                  <option value="lead">lead</option>
-                  <option value="admin">admin</option>
+                  <option value="member">Member</option>
+                  <option value="lead">Lead</option>
+                  <option value="admin">Admin</option>
                 </select>
                 {newUserRole === "member" && (
                   <label className="row caption" style={{ gap: 6 }}>
@@ -459,14 +527,14 @@ export function AdminSettingsPage({
                 </button>
               </form>
 
-              <div className="table-wrap" style={{ marginBottom: 18 }}>
+              <div className="table-wrap" style={{ marginBottom: 18, overflow: "visible" }}>
                 <table>
                   <thead>
                     <tr>
                       <th style={{ width: "22%" }}>Client</th>
                       <th style={{ width: "24%" }}>Project</th>
-                      <th style={{ width: "22%" }}>Project Lead</th>
-                      <th style={{ width: "32%" }}>Team Members</th>
+                      <th style={{ width: "24%" }}>Project Lead</th>
+                      <th style={{ width: "30%" }}>Team Members</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -474,11 +542,94 @@ export function AdminSettingsPage({
                       <tr key={p.id}>
                         <td>{p.client_name}</td>
                         <td style={{ fontWeight: 500 }}>{p.name}</td>
-                        <td>{p.lead_name ? displayName(p.lead_name) : "—"}</td>
-                        <td className="muted">
-                          {p.member_names.length > 0
-                            ? p.member_names.map(displayName).join(", ")
-                            : "—"}
+                        <td>
+                          <select
+                            aria-label={`Project lead for ${p.name}`}
+                            className="control-compact"
+                            style={{ width: "100%" }}
+                            value={p.lead_id ? String(p.lead_id) : ""}
+                            onChange={async (e) => {
+                              try {
+                                const updated = await api.updateProject(currentUserId, p.id, {
+                                  lead_id: e.target.value ? Number(e.target.value) : null,
+                                });
+                                onProjectsChange((prev) =>
+                                  prev.map((x) => (x.id === p.id ? updated : x))
+                                );
+                                onNotify("Project lead updated", "success");
+                              } catch (err) {
+                                onNotify((err as Error).message, "error");
+                              }
+                            }}
+                          >
+                            <option value="">No lead</option>
+                            {projectLeads.map((l) => (
+                              <option key={l.id} value={l.id}>
+                                {displayName(l.name)}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <div className="popover-wrap">
+                            <button
+                              type="button"
+                              className="btn-secondary btn-compact"
+                              style={{ width: "100%", justifyContent: "space-between" }}
+                              aria-expanded={openProjectMenuId === p.id}
+                              onClick={() =>
+                                setOpenProjectMenuId((cur) => (cur === p.id ? null : p.id))
+                              }
+                            >
+                              <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                                <span className="tabular">
+                                  {p.member_ids.length === 0
+                                    ? "Select members"
+                                    : `${p.member_ids.length} member${p.member_ids.length === 1 ? "" : "s"}`}
+                                </span>
+                                <TeamGroupIcon />
+                              </span>
+                              <span aria-hidden="true">▾</span>
+                            </button>
+
+                            {openProjectMenuId === p.id && (
+                              <div
+                                className="popover-panel"
+                                style={{
+                                  width: 240,
+                                  maxHeight: 240,
+                                  overflowY: "auto",
+                                  top: 38,
+                                }}
+                              >
+                                {teamMembers.length === 0 ? (
+                                  <div className="popover-item muted">No team members</div>
+                                ) : (
+                                  teamMembers.map((m) => {
+                                    const assigned = p.member_ids.includes(m.id);
+                                    return (
+                                      <button
+                                        key={m.id}
+                                        type="button"
+                                        className={`popover-item ${assigned ? "unread" : ""}`}
+                                        onClick={() => handleToggleExistingMember(p, m.id)}
+                                      >
+                                        <div className="row space-between" style={{ gap: 8 }}>
+                                          <span className="row" style={{ gap: 6 }}>
+                                            <span>{displayName(m.name)}</span>
+                                            <MemberIcon />
+                                          </span>
+                                          <span className="caption">
+                                            {assigned ? "✓ Remove" : "+ Add"}
+                                          </span>
+                                        </div>
+                                      </button>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -500,6 +651,7 @@ export function AdminSettingsPage({
                     onProjectsChange((prev) => [...prev, created]);
                     setNewProjName("");
                     setNewProjMemberIds([]);
+                    setOpenProjectMenuId(null);
                     onNotify(`Added project ${created.name}`, "success");
                   } catch (err) {
                     onNotify((err as Error).message, "error");
@@ -507,6 +659,7 @@ export function AdminSettingsPage({
                 }}
               >
                 <select
+                  aria-label="New project client"
                   className="control-compact"
                   value={newProjClientId}
                   onChange={(e) => setNewProjClientId(e.target.value)}
@@ -525,6 +678,7 @@ export function AdminSettingsPage({
                   onChange={(e) => setNewProjName(e.target.value)}
                 />
                 <select
+                  aria-label="New project lead"
                   className="control-compact"
                   value={newProjLeadId}
                   onChange={(e) => setNewProjLeadId(e.target.value)}
@@ -536,24 +690,67 @@ export function AdminSettingsPage({
                     </option>
                   ))}
                 </select>
-                <div className="row" style={{ gap: 8 }}>
-                  {teamMembers.map((m) => (
-                    <label key={m.id} className="row caption" style={{ gap: 4 }}>
-                      <input
-                        type="checkbox"
-                        checked={newProjMemberIds.includes(m.id)}
-                        onChange={(e) =>
-                          setNewProjMemberIds((prev) =>
-                            e.target.checked
-                              ? [...prev, m.id]
-                              : prev.filter((id) => id !== m.id)
-                          )
-                        }
-                      />
-                      {displayName(m.name)}
-                    </label>
-                  ))}
+
+                <div className="popover-wrap">
+                  <button
+                    type="button"
+                    className="btn-secondary btn-compact"
+                    aria-expanded={openProjectMenuId === "new"}
+                    onClick={() =>
+                      setOpenProjectMenuId((cur) => (cur === "new" ? null : "new"))
+                    }
+                  >
+                    <span className="tabular">
+                      Team members ({newProjMemberIds.length})
+                    </span>
+                    <TeamGroupIcon />
+                    <span aria-hidden="true">▾</span>
+                  </button>
+                  {openProjectMenuId === "new" && (
+                    <div
+                      className="popover-panel"
+                      style={{
+                        width: 230,
+                        maxHeight: 240,
+                        overflowY: "auto",
+                        top: 38,
+                      }}
+                    >
+                      {teamMembers.length === 0 ? (
+                        <div className="popover-item muted">No team members</div>
+                      ) : (
+                        teamMembers.map((m) => {
+                          const selected = newProjMemberIds.includes(m.id);
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              className={`popover-item ${selected ? "unread" : ""}`}
+                              onClick={() =>
+                                setNewProjMemberIds((prev) =>
+                                  selected
+                                    ? prev.filter((id) => id !== m.id)
+                                    : [...prev, m.id]
+                                )
+                              }
+                            >
+                              <div className="row space-between" style={{ gap: 8 }}>
+                                <span className="row" style={{ gap: 6 }}>
+                                  <span>{displayName(m.name)}</span>
+                                  <MemberIcon />
+                                </span>
+                                <span className="caption">
+                                  {selected ? "✓ Selected" : "+ Add"}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
                 </div>
+
                 <button type="submit" className="btn-primary btn-compact">
                   Add project
                 </button>

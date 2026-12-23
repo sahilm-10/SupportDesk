@@ -149,3 +149,12 @@ def test_client_filter_and_admin_to_lead_to_project_member_flow(client_api) -> N
     )
     assert ok_assign.status_code == 200
     assert ok_assign.json()["assignments"][0]["user_id"] == 3
+
+    # Non-admin (id=2) cannot edit project team members
+    assert tc.put("/projects/1", params={"actor_id": 2}, json={"member_ids": [3, 4]}).status_code == 403
+
+    # Admin (id=1) adds Priya (id=4) and removes Alex (id=3) -> Lead can now assign Priya
+    upd = tc.put("/projects/1", params={"actor_id": 1}, json={"member_ids": [4]})
+    assert upd.status_code == 200
+    assert upd.json()["member_ids"] == [4]
+    assert tc.post(f"/tickets/{t1}/assign", json={"user_id": 4, "added_by": 2}).status_code == 200

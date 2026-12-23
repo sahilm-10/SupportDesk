@@ -71,6 +71,12 @@ class ProjectCreateIn(BaseModel):
     member_ids: list[int] = []
 
 
+class ProjectUpdateIn(BaseModel):
+    name: str | None = None
+    lead_id: int | None = None
+    member_ids: list[int] | None = None
+
+
 class ProjectAssignIn(BaseModel):
     project_id: int
     actor_id: int

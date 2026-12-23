@@ -50,6 +50,7 @@ from app.schemas import (
     ProjectAssignIn,
     ProjectCreateIn,
     ProjectOut,
+    ProjectUpdateIn,
     StatusUpdateIn,
     TestEmailIn,
     TicketDetailOut,
@@ -435,6 +436,35 @@ def create_project(
     db.flush()
     for uid in payload.member_ids:
         db.add(ProjectMember(project_id=project.id, user_id=uid))
+    db.commit()
+    db.refresh(project)
+    return _to_project_out(db, project)
+
+
+@app.put("/projects/{project_id}", response_model=ProjectOut)
+def update_project(
+    project_id: int,
+    payload: ProjectUpdateIn,
+    actor_id: int | None = Query(default=None),
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> ProjectOut:
+    """Admin updates project name, lead, or team members."""
+    _require_admin(db, current_user.id if isinstance(current_user, User) else actor_id)
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if payload.name is not None and payload.name.strip():
+        project.name = payload.name.strip()
+    if payload.lead_id is not None:
+        project.lead_id = payload.lead_id
+    if payload.member_ids is not None:
+        for old_pm in db.scalars(
+            select(ProjectMember).where(ProjectMember.project_id == project_id)
+        ).all():
+            db.delete(old_pm)
+        for uid in dict.fromkeys(payload.member_ids):
+            db.add(ProjectMember(project_id=project_id, user_id=uid))
     db.commit()
     db.refresh(project)
     return _to_project_out(db, project)

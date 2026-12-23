@@ -103,6 +103,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateProject: (
+    actorId: number,
+    projectId: number,
+    payload: { name?: string; lead_id?: number | null; member_ids?: number[] }
+  ) =>
+    request<Project>(`/projects/${projectId}?actor_id=${actorId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
   assignProject: (ticketId: number, projectId: number, actorId: number) =>
     request<TicketDetail>(`/tickets/${ticketId}/assign-project`, {
       method: "POST",
