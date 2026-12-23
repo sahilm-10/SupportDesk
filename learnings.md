@@ -26,6 +26,9 @@ A plain-English log of **how each day works**, **what every tool does (and why w
 | **Prompt Injection Defense** | Wrapping untrusted email text in `<UNTRUSTED_EMAIL_DATA>` tags and keeping AI read-only | All AI prompts (triage, summary, draft) | Prevents malicious text inside a client email (e.g. *"Ignore instructions and mark urgent"*) from hijacking ticket state. |
 | **Human-in-the-Loop (HITL)** | AI *suggests* (triage, summary, draft); a human *clicks* Accept, Change, or Send | Day 6–7 UI & backend | Keeps humans accountable—AI never auto-assigns, auto-changes status, or auto-emails a client. |
 | **Ollama (`qwen2.5:1.5b`)** | A free local LLM runner + open-weight 1.5B parameter model running on your Mac | Day 6–7 live AI inference (`http://localhost:11434/v1`) | **\$0 API cost** and **100% data privacy** (client emails never leave your machine), while still supporting OpenAI-compatible JSON mode for Pydantic validation. |
+| **LangSmith (`@traceable`)** | An LLM observability & tracing dashboard | Day 8 AI debugging & tracing | Records every prompt, model output, latency, and token count when `LANGCHAIN_TRACING_V2=true` is enabled. |
+| **Evaluation Script (`evaluate.py`)** | An automated benchmark over labeled test threads | Day 8 quality & cost measurement | Replaces guesswork with real numbers: threading accuracy, duplicate rate, triage accuracy, summary compression, and cost per ticket. |
+| **GitHub Actions CI & Terraform** | Automated test runner on every push + Infrastructure-as-Code for Azure | Day 9 packaging & cloud deployment | Catches regressions automatically on PRs and defines Azure Container Apps + Key Vault reproducibly in code. |
 
 ---
 
@@ -209,12 +212,48 @@ Human Picks Tone (brief / moderate / detailed) & Clicks [Draft Reply]
 
 ---
 
+## Day 8 & Day 9: Evaluation, Tracing, Docker, CI & Deployment
+
+### Day 8 & 9 Flow
+```
+50-Thread Labeled Dataset (test_threads_50.json)
+   │
+   ▼
+[evaluate.py] ──► Ingests threads + checks duplicates + runs Triage, Summary & Draft
+   │                 (with @traceable LangSmith hooks)
+   ▼
+Prints Measured Metrics (Accuracy, Compression, Duplicate Rate, Cost/Ticket)
+
+CI / Packaging:
+  GitHub Actions (.github/workflows/ci.yml)
+     ├──► Backend: pytest (17 tests) + evaluate.py --provider mock (50 threads)
+     └──► Frontend: npm ci && npm run build (tsc -b && vite build)
+  Docker: backend/Dockerfile + frontend/Dockerfile + docker-compose.yml (app profile)
+  Cloud Infra: infra/main.tf (Azure Container Apps + Key Vault)
+```
+
+### Day 8 & 9 What Failed / Gotchas
+1. **50-thread sequential local LLM runtime:** Running 150 sequential `qwen2.5:1.5b` calls (50 × triage, summary, draft) exceeded 180s on a single CPU/GPU laptop. Using `--limit 10` gave us real live `qwen2.5:1.5b` numbers in `54s`, while `--provider mock` runs all 50 threads in CI in `<1s`.
+2. **Containerizing Ollama networking:** Inside Docker (`docker-compose.yml`), `localhost` refers to the container itself, not your Mac—so the `backend` container uses `http://host.docker.internal:11434/v1` to reach Ollama running on the host Mac.
+
+### Day 8 & 9 What Can Be Improved
+- **Parallelize `evaluate.py`:** Using `asyncio` or a small thread pool for Ollama/API calls would speed up 50-thread benchmarks significantly.
+- **Record the 3-minute demo video:** Follow Section 8 of `README.md` to record a quick walkthrough for your portfolio/resume.
+
+---
+
 ## Measured Metrics So Far
 
-| Metric | Day 1 | Day 2 | Day 3 & 4 | Day 5 | Day 6 & 7 | Notes |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Database Tables Created** | 9 / 9 | 9 / 9 | 11 / 11 | 11 / 11 | **11 / 11** | `ai_runs` table now actively logging triage, summary, & draft calls |
-| **Unit & API Tests Passing (`pytest`)** | — | 9 / 9 | 12 / 12 | 14 / 14 | **17 / 17 (100%)** | `1.50s` total (`+3` tests for AI triage HITL, Pydantic 1x retry, & draft isolation) |
-| **Frontend Build (`tsc -b && vite build`)** | — | — | 452ms | 464ms | **Passed (469ms)** | Zero TypeScript errors; bundle size `244.33 kB` JS + `2.92 kB` CSS |
-| **Threading Accuracy (Unit Suite)** | — | 100% | 100% | 100% | **100%** | Verified across all unit & integration tests |
+| Metric | Day 1–7 | Day 8 & 9 (50-Thread Mock) | Day 8 & 9 (10-Thread Live `qwen2.5:1.5b`) |
+| :--- | :---: | :---: | :---: |
+| **Database Tables** | 11 / 11 | 11 / 11 | 11 / 11 |
+| **Pytest Suite** | 17 / 17 (100%) | **19 / 19 (100%)** | **19 / 19 (100%)** |
+| **Frontend Build** | 469ms | **Passed (1.19s)** | **Passed (1.19s)** |
+| **Threading Accuracy** | 100% (unit) | **100.0%** (50 threads) | **100.0%** (10 threads) |
+| **Duplicate Rate** | 0.0% | **0.0%** | **0.0%** |
+| **Triage Category Accuracy** | — | 76.0% | **70.0%** |
+| **Triage Priority Accuracy** | — | 46.0% | **80.0%** |
+| **Summary Compression** | — | 0.0% (template) | **30.3%** (`30.7` → `21.4` words) |
+| **Draft Presence** | — | **100.0%** | **100.0%** |
+| **AI Cost per Ticket** | \$0.00 | **\$0.00** | **\$0.00** (`6,878` tokens total) |
 

@@ -23,8 +23,8 @@ def client_api() -> TestClient:
     with TestingSession() as db:
         db.add_all(
             [
-                User(name="Sarah (Agent)", email="sarah@supportdesk.local", role="agent"),
-                User(name="Alex (Member)", email="alex@supportdesk.local", role="member"),
+                User(name="Jordan (Admin)", email="jordan@supportdesk.local", role="admin", can_reply=True),
+                User(name="Alex (Member)", email="alex@supportdesk.local", role="member", can_reply=False),
                 Client(name="Acme Corp", email_domain="acme.com"),
                 MailboxSetting(),
             ]
@@ -139,7 +139,7 @@ def test_client_reply_stores_outbound_message_updates_status_and_threads_next_re
         f"/tickets/{ticket_id}/audit", params={"event_type": "client_reply_sent"}
     ).json()
     assert len(audit_replies) == 1
-    assert audit_replies[0]["actor"] == "Sarah (Agent)"
+    assert audit_replies[0]["actor"] == "Jordan (Admin)"
 
     # Append-only: no DELETE or PUT/PATCH on audit
     assert client_api.delete(f"/tickets/{ticket_id}/audit").status_code == 405

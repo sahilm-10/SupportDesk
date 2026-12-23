@@ -2,9 +2,11 @@ import type {
   AIDraft,
   AISummary,
   AITriageSuggestion,
+  AuditEvent,
   Client,
   MailboxSettings,
   NotificationItem,
+  Project,
   Ticket,
   TicketDetail,
   TicketStatus,
@@ -12,11 +14,29 @@ import type {
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const TOKEN_KEY = "supportdesk_token";
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...init,
+    headers,
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
@@ -25,9 +45,65 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export function getAttachmentUrl(attachmentId: number, download = false): string {
+  return `${API_BASE}/attachments/${attachmentId}${download ? "?download=true" : ""}`;
+}
+
 export const api = {
+  login: (email: string, password: string) =>
+    request<{ access_token: string; token_type: string; user: User }>(
+      "/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      }
+    ),
+  me: () => request<User>("/auth/me"),
   getUsers: () => request<User[]>("/users"),
+  createUser: (
+    actorId: number,
+    payload: {
+      name: string;
+      email: string;
+      password: string;
+      role: "member" | "lead" | "admin";
+      can_reply: boolean;
+    }
+  ) =>
+    request<User>(`/users?actor_id=${actorId}`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateUser: (
+    actorId: number,
+    targetUserId: number,
+    payload: { role?: "member" | "lead" | "admin"; can_reply?: boolean }
+  ) =>
+    request<User>(`/users/${targetUserId}?actor_id=${actorId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   getClients: () => request<Client[]>("/clients"),
+  createClient: (actorId: number, payload: { name: string; email_domain: string }) =>
+    request<Client>(`/clients?actor_id=${actorId}`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getProjects: (clientId?: number) =>
+    request<Project[]>(clientId ? `/projects?client_id=${clientId}` : "/projects"),
+  createProject: (
+    actorId: number,
+    payload: { client_id: number; name: string; lead_id: number | null; member_ids: number[] }
+  ) =>
+    request<Project>(`/projects?actor_id=${actorId}`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  assignProject: (ticketId: number, projectId: number, actorId: number) =>
+    request<TicketDetail>(`/tickets/${ticketId}/assign-project`, {
+      method: "POST",
+      body: JSON.stringify({ project_id: projectId, actor_id: actorId }),
+    }),
   getTickets: (params: {
     tab: "my" | "open" | "all";
     userId?: number;
@@ -42,16 +118,26 @@ export const api = {
     if (params.assigneeId) qs.set("assignee_id", params.assigneeId);
     return request<Ticket[]>(`/tickets?${qs.toString()}`);
   },
-  getTicketDetail: (id: number) => request<TicketDetail>(`/tickets/${id}`),
+  getTicketDetail: (id: number, userId?: number) =>
+    request<TicketDetail>(
+      userId ? `/tickets/${id}?user_id=${userId}` : `/tickets/${id}`
+    ),
+  getTicketAudit: (id: number, userId: number) =>
+    request<AuditEvent[]>(`/tickets/${id}/audit?user_id=${userId}`),
   assignTicket: (ticketId: number, userId: number, addedBy: number) =>
     request<TicketDetail>(`/tickets/${ticketId}/assign`, {
       method: "POST",
       body: JSON.stringify({ user_id: userId, added_by: addedBy }),
     }),
-  updateStatus: (ticketId: number, status: TicketStatus, actor: string) =>
+  updateStatus: (
+    ticketId: number,
+    status: TicketStatus,
+    actor: string,
+    actorId: number
+  ) =>
     request<TicketDetail>(`/tickets/${ticketId}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status, actor }),
+      body: JSON.stringify({ status, actor, actor_id: actorId }),
     }),
   addComment: (ticketId: number, authorId: number, body: string) =>
     request<TicketDetail>(`/tickets/${ticketId}/comments`, {
@@ -92,27 +178,31 @@ export const api = {
   markNotificationRead: (id: number) =>
     request<NotificationItem>(`/notifications/${id}/read`, { method: "POST" }),
   getMailboxSettings: () => request<MailboxSettings>("/settings/mailbox"),
-  saveMailboxSettings: (payload: {
-    imap_host: string;
-    imap_port: number;
-    username: string;
-    password: string;
-    use_ssl: boolean;
-    enabled: boolean;
-    smtp_host: string;
-    smtp_port: number;
-  }) =>
-    request<MailboxSettings>("/settings/mailbox", {
+  saveMailboxSettings: (
+    userId: number,
+    payload: {
+      imap_host: string;
+      imap_port: number;
+      username: string;
+      password: string;
+      use_ssl: boolean;
+      enabled: boolean;
+      smtp_host: string;
+      smtp_port: number;
+    }
+  ) =>
+    request<MailboxSettings>(`/settings/mailbox?user_id=${userId}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-  testMailbox: () =>
-    request<{ ok: boolean; message: string }>("/settings/mailbox/test", {
-      method: "POST",
-    }),
-  pollNow: () =>
+  testMailbox: (userId: number) =>
+    request<{ ok: boolean; message: string }>(
+      `/settings/mailbox/test?user_id=${userId}`,
+      { method: "POST" }
+    ),
+  pollNow: (userId: number) =>
     request<{ processed: number; skipped_duplicates: number; status: string }>(
-      "/settings/mailbox/poll-now",
+      `/settings/mailbox/poll-now?user_id=${userId}`,
       { method: "POST" }
     ),
   runTriage: (ticketId: number) =>
@@ -138,10 +228,15 @@ export const api = {
   draftReply: (
     ticketId: number,
     tone: "brief" | "moderate" | "detailed",
-    summary?: string
+    summary?: string,
+    senderName?: string
   ) =>
     request<AIDraft>(`/tickets/${ticketId}/ai/draft`, {
       method: "POST",
-      body: JSON.stringify({ tone, summary: summary || null }),
+      body: JSON.stringify({
+        tone,
+        summary: summary || null,
+        sender_name: senderName || "Support Team",
+      }),
     }),
 };

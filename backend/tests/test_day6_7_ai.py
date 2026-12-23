@@ -32,8 +32,8 @@ def client_api() -> TestClient:
     with TestingSession() as db:
         db.add_all(
             [
-                User(name="Sarah (Agent)", email="sarah@supportdesk.local", role="agent"),
-                User(name="Alex (Member)", email="alex@supportdesk.local", role="member"),
+                User(name="Jordan (Admin)", email="jordan@supportdesk.local", role="admin", can_reply=True),
+                User(name="Alex (Member)", email="alex@supportdesk.local", role="member", can_reply=False),
                 Client(name="Acme Corp", email_domain="acme.com"),
             ]
         )

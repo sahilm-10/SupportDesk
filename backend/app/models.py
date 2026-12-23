@@ -38,6 +38,32 @@ class Client(Base):
     email_domain: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
 
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="client")
+    projects: Mapped[list["Project"]] = relationship(back_populates="client")
+
+
+class Project(Base):
+    __tablename__ = "projects"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    lead_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+    client: Mapped[Client] = relationship(back_populates="projects")
+    members: Mapped[list["ProjectMember"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan"
+    )
+    tickets: Mapped[list["Ticket"]] = relationship(back_populates="project")
+
+
+class ProjectMember(Base):
+    __tablename__ = "project_members"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+
+    project: Mapped[Project] = relationship(back_populates="members")
 
 
 class User(Base):
@@ -46,7 +72,9 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     role: Mapped[str] = mapped_column(String(50), nullable=False, default="member")
+    can_reply: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
 class Ticket(Base):
@@ -62,6 +90,9 @@ class Ticket(Base):
     client_id: Mapped[int | None] = mapped_column(
         ForeignKey("clients.id"), nullable=True
     )
+    project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("projects.id"), nullable=True
+    )
     subject: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(
         String(50), nullable=False, default=TicketStatus.NEW.value
@@ -76,6 +107,7 @@ class Ticket(Base):
     )
 
     client: Mapped[Client | None] = relationship(back_populates="tickets")
+    project: Mapped[Project | None] = relationship(back_populates="tickets")
     messages: Mapped[list["Message"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan"
     )

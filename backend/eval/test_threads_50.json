@@ -1,0 +1,1152 @@
+[
+  {
+    "thread_id": 1,
+    "expected_category": "Bug",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#1] Export PDF returns 500 error",
+        "body": "When I click Export on the monthly report, the page crashes with a 500 error. We need this fixed for our board meeting.",
+        "message_id": "<eval-1-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#1] Export PDF returns 500 error",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-1-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-1-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 2,
+    "expected_category": "Bug",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#2] Production API returning 502 Bad Gateway",
+        "body": "Our entire integration is down since 9 AM UTC with 502 errors on every POST request. Please escalate immediately.",
+        "message_id": "<eval-2-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#2] Production API returning 502 Bad Gateway",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-2-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 3,
+    "expected_category": "Bug",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#3] Dashboard chart tooltip overlaps legend",
+        "body": "On Firefox, hovering over the weekly chart makes the tooltip cover the legend text. Not blocking, but hard to read.",
+        "message_id": "<eval-3-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#3] Dashboard chart tooltip overlaps legend",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-3-2@test.local>",
+        "in_reply_to": "<eval-3-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 4,
+    "expected_category": "Billing",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#4] Charged twice on monthly invoice",
+        "body": "We noticed two identical charges of $499 on our corporate card for October. Please review our billing statement.",
+        "message_id": "<eval-4-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#4] Charged twice on monthly invoice",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-4-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-4-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 5,
+    "expected_category": "Billing",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#5] Need updated VAT number on invoice",
+        "body": "Could you update our billing profile with our new EU VAT ID and reissue last month's invoice PDF?",
+        "message_id": "<eval-5-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#5] Need updated VAT number on invoice",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-5-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 6,
+    "expected_category": "Billing",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#6] Question about annual plan discount",
+        "body": "We are considering switching from monthly to annual billing next quarter. What discount applies for 25 seats?",
+        "message_id": "<eval-6-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#6] Question about annual plan discount",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-6-2@test.local>",
+        "in_reply_to": "<eval-6-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 7,
+    "expected_category": "Access",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#7] SSO login redirects to 404 page",
+        "body": "After our Okta certificate rotation, none of our team members can sign in via SSO. Everyone is locked out.",
+        "message_id": "<eval-7-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#7] SSO login redirects to 404 page",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-7-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-7-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 8,
+    "expected_category": "Access",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#8] Add new developer to workspace",
+        "body": "Please grant member access for maya@acme.com so she can view assigned project tickets.",
+        "message_id": "<eval-8-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#8] Add new developer to workspace",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-8-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 9,
+    "expected_category": "Access",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#9] Admin account locked out after MFA reset",
+        "body": "Our primary admin lost their phone and cannot pass MFA. We urgently need an account recovery reset.",
+        "message_id": "<eval-9-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#9] Admin account locked out after MFA reset",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-9-2@test.local>",
+        "in_reply_to": "<eval-9-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 10,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#10] Support dark mode in ticket portal",
+        "body": "It would be great to have a dark mode toggle in the Support Desk UI for late-night on-call shifts.",
+        "message_id": "<eval-10-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#10] Support dark mode in ticket portal",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-10-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-10-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 11,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#11] Export audit trail as CSV",
+        "body": "Can you add a CSV export button on the Audit Trail tab for quarterly compliance reviews?",
+        "message_id": "<eval-11-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#11] Export audit trail as CSV",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-11-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 12,
+    "expected_category": "Question",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#12] How long are email attachments retained?",
+        "body": "Our compliance team is asking about retention policies for uploaded PDF and log attachments.",
+        "message_id": "<eval-12-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#12] How long are email attachments retained?",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-12-2@test.local>",
+        "in_reply_to": "<eval-12-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 13,
+    "expected_category": "Question",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#13] Where do we configure IMAP polling interval?",
+        "body": "Is the 60-second polling interval configurable via environment variables or the Settings screen?",
+        "message_id": "<eval-13-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#13] Where do we configure IMAP polling interval?",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-13-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-13-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 14,
+    "expected_category": "Bug",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#14] Export PDF returns 500 error",
+        "body": "When I click Export on the monthly report, the page crashes with a 500 error. We need this fixed for our board meeting.",
+        "message_id": "<eval-14-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#14] Export PDF returns 500 error",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-14-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 15,
+    "expected_category": "Bug",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#15] Production API returning 502 Bad Gateway",
+        "body": "Our entire integration is down since 9 AM UTC with 502 errors on every POST request. Please escalate immediately.",
+        "message_id": "<eval-15-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#15] Production API returning 502 Bad Gateway",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-15-2@test.local>",
+        "in_reply_to": "<eval-15-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 16,
+    "expected_category": "Bug",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#16] Dashboard chart tooltip overlaps legend",
+        "body": "On Firefox, hovering over the weekly chart makes the tooltip cover the legend text. Not blocking, but hard to read.",
+        "message_id": "<eval-16-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#16] Dashboard chart tooltip overlaps legend",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-16-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-16-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 17,
+    "expected_category": "Billing",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#17] Charged twice on monthly invoice",
+        "body": "We noticed two identical charges of $499 on our corporate card for October. Please review our billing statement.",
+        "message_id": "<eval-17-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#17] Charged twice on monthly invoice",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-17-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 18,
+    "expected_category": "Billing",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#18] Need updated VAT number on invoice",
+        "body": "Could you update our billing profile with our new EU VAT ID and reissue last month's invoice PDF?",
+        "message_id": "<eval-18-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#18] Need updated VAT number on invoice",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-18-2@test.local>",
+        "in_reply_to": "<eval-18-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 19,
+    "expected_category": "Billing",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#19] Question about annual plan discount",
+        "body": "We are considering switching from monthly to annual billing next quarter. What discount applies for 25 seats?",
+        "message_id": "<eval-19-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#19] Question about annual plan discount",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-19-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-19-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 20,
+    "expected_category": "Access",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#20] SSO login redirects to 404 page",
+        "body": "After our Okta certificate rotation, none of our team members can sign in via SSO. Everyone is locked out.",
+        "message_id": "<eval-20-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#20] SSO login redirects to 404 page",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-20-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 21,
+    "expected_category": "Access",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#21] Add new developer to workspace",
+        "body": "Please grant member access for maya@acme.com so she can view assigned project tickets.",
+        "message_id": "<eval-21-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#21] Add new developer to workspace",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-21-2@test.local>",
+        "in_reply_to": "<eval-21-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 22,
+    "expected_category": "Access",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#22] Admin account locked out after MFA reset",
+        "body": "Our primary admin lost their phone and cannot pass MFA. We urgently need an account recovery reset.",
+        "message_id": "<eval-22-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#22] Admin account locked out after MFA reset",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-22-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-22-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 23,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#23] Support dark mode in ticket portal",
+        "body": "It would be great to have a dark mode toggle in the Support Desk UI for late-night on-call shifts.",
+        "message_id": "<eval-23-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#23] Support dark mode in ticket portal",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-23-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 24,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#24] Export audit trail as CSV",
+        "body": "Can you add a CSV export button on the Audit Trail tab for quarterly compliance reviews?",
+        "message_id": "<eval-24-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#24] Export audit trail as CSV",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-24-2@test.local>",
+        "in_reply_to": "<eval-24-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 25,
+    "expected_category": "Question",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#25] How long are email attachments retained?",
+        "body": "Our compliance team is asking about retention policies for uploaded PDF and log attachments.",
+        "message_id": "<eval-25-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#25] How long are email attachments retained?",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-25-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-25-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 26,
+    "expected_category": "Question",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#26] Where do we configure IMAP polling interval?",
+        "body": "Is the 60-second polling interval configurable via environment variables or the Settings screen?",
+        "message_id": "<eval-26-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#26] Where do we configure IMAP polling interval?",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-26-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 27,
+    "expected_category": "Bug",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#27] Export PDF returns 500 error",
+        "body": "When I click Export on the monthly report, the page crashes with a 500 error. We need this fixed for our board meeting.",
+        "message_id": "<eval-27-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#27] Export PDF returns 500 error",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-27-2@test.local>",
+        "in_reply_to": "<eval-27-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 28,
+    "expected_category": "Bug",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#28] Production API returning 502 Bad Gateway",
+        "body": "Our entire integration is down since 9 AM UTC with 502 errors on every POST request. Please escalate immediately.",
+        "message_id": "<eval-28-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#28] Production API returning 502 Bad Gateway",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-28-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-28-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 29,
+    "expected_category": "Bug",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#29] Dashboard chart tooltip overlaps legend",
+        "body": "On Firefox, hovering over the weekly chart makes the tooltip cover the legend text. Not blocking, but hard to read.",
+        "message_id": "<eval-29-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#29] Dashboard chart tooltip overlaps legend",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-29-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 30,
+    "expected_category": "Billing",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#30] Charged twice on monthly invoice",
+        "body": "We noticed two identical charges of $499 on our corporate card for October. Please review our billing statement.",
+        "message_id": "<eval-30-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#30] Charged twice on monthly invoice",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-30-2@test.local>",
+        "in_reply_to": "<eval-30-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 31,
+    "expected_category": "Billing",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#31] Need updated VAT number on invoice",
+        "body": "Could you update our billing profile with our new EU VAT ID and reissue last month's invoice PDF?",
+        "message_id": "<eval-31-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#31] Need updated VAT number on invoice",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-31-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-31-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 32,
+    "expected_category": "Billing",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#32] Question about annual plan discount",
+        "body": "We are considering switching from monthly to annual billing next quarter. What discount applies for 25 seats?",
+        "message_id": "<eval-32-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#32] Question about annual plan discount",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-32-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 33,
+    "expected_category": "Access",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#33] SSO login redirects to 404 page",
+        "body": "After our Okta certificate rotation, none of our team members can sign in via SSO. Everyone is locked out.",
+        "message_id": "<eval-33-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#33] SSO login redirects to 404 page",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-33-2@test.local>",
+        "in_reply_to": "<eval-33-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 34,
+    "expected_category": "Access",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#34] Add new developer to workspace",
+        "body": "Please grant member access for maya@acme.com so she can view assigned project tickets.",
+        "message_id": "<eval-34-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#34] Add new developer to workspace",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-34-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-34-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 35,
+    "expected_category": "Access",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#35] Admin account locked out after MFA reset",
+        "body": "Our primary admin lost their phone and cannot pass MFA. We urgently need an account recovery reset.",
+        "message_id": "<eval-35-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#35] Admin account locked out after MFA reset",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-35-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 36,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#36] Support dark mode in ticket portal",
+        "body": "It would be great to have a dark mode toggle in the Support Desk UI for late-night on-call shifts.",
+        "message_id": "<eval-36-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#36] Support dark mode in ticket portal",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-36-2@test.local>",
+        "in_reply_to": "<eval-36-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 37,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#37] Export audit trail as CSV",
+        "body": "Can you add a CSV export button on the Audit Trail tab for quarterly compliance reviews?",
+        "message_id": "<eval-37-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#37] Export audit trail as CSV",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-37-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-37-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 38,
+    "expected_category": "Question",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#38] How long are email attachments retained?",
+        "body": "Our compliance team is asking about retention policies for uploaded PDF and log attachments.",
+        "message_id": "<eval-38-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#38] How long are email attachments retained?",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-38-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 39,
+    "expected_category": "Question",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#39] Where do we configure IMAP polling interval?",
+        "body": "Is the 60-second polling interval configurable via environment variables or the Settings screen?",
+        "message_id": "<eval-39-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#39] Where do we configure IMAP polling interval?",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-39-2@test.local>",
+        "in_reply_to": "<eval-39-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 40,
+    "expected_category": "Bug",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#40] Export PDF returns 500 error",
+        "body": "When I click Export on the monthly report, the page crashes with a 500 error. We need this fixed for our board meeting.",
+        "message_id": "<eval-40-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#40] Export PDF returns 500 error",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-40-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-40-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 41,
+    "expected_category": "Bug",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#41] Production API returning 502 Bad Gateway",
+        "body": "Our entire integration is down since 9 AM UTC with 502 errors on every POST request. Please escalate immediately.",
+        "message_id": "<eval-41-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#41] Production API returning 502 Bad Gateway",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-41-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 42,
+    "expected_category": "Bug",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#42] Dashboard chart tooltip overlaps legend",
+        "body": "On Firefox, hovering over the weekly chart makes the tooltip cover the legend text. Not blocking, but hard to read.",
+        "message_id": "<eval-42-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#42] Dashboard chart tooltip overlaps legend",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-42-2@test.local>",
+        "in_reply_to": "<eval-42-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 43,
+    "expected_category": "Billing",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#43] Charged twice on monthly invoice",
+        "body": "We noticed two identical charges of $499 on our corporate card for October. Please review our billing statement.",
+        "message_id": "<eval-43-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#43] Charged twice on monthly invoice",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-43-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-43-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 44,
+    "expected_category": "Billing",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#44] Need updated VAT number on invoice",
+        "body": "Could you update our billing profile with our new EU VAT ID and reissue last month's invoice PDF?",
+        "message_id": "<eval-44-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#44] Need updated VAT number on invoice",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-44-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 45,
+    "expected_category": "Billing",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#45] Question about annual plan discount",
+        "body": "We are considering switching from monthly to annual billing next quarter. What discount applies for 25 seats?",
+        "message_id": "<eval-45-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#45] Question about annual plan discount",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-45-2@test.local>",
+        "in_reply_to": "<eval-45-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 46,
+    "expected_category": "Access",
+    "expected_priority": "high",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#46] SSO login redirects to 404 page",
+        "body": "After our Okta certificate rotation, none of our team members can sign in via SSO. Everyone is locked out.",
+        "message_id": "<eval-46-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#46] SSO login redirects to 404 page",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-46-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-46-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 47,
+    "expected_category": "Access",
+    "expected_priority": "medium",
+    "messages": [
+      {
+        "sender": "carol@acme.com",
+        "subject": "[#47] Add new developer to workspace",
+        "body": "Please grant member access for maya@acme.com so she can view assigned project tickets.",
+        "message_id": "<eval-47-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "carol@acme.com",
+        "subject": "Re: [#47] Add new developer to workspace",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-47-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 48,
+    "expected_category": "Access",
+    "expected_priority": "urgent",
+    "messages": [
+      {
+        "sender": "dave@globex.com",
+        "subject": "[#48] Admin account locked out after MFA reset",
+        "body": "Our primary admin lost their phone and cannot pass MFA. We urgently need an account recovery reset.",
+        "message_id": "<eval-48-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "dave@globex.com",
+        "subject": "Re: [#48] Admin account locked out after MFA reset",
+        "body": "Just following up\u2014let us know if you need any extra logs or screenshots from our side.",
+        "message_id": "<eval-48-2@test.local>",
+        "in_reply_to": "<eval-48-1@test.local>",
+        "references": null
+      }
+    ]
+  },
+  {
+    "thread_id": 49,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "alice@acme.com",
+        "subject": "[#49] Support dark mode in ticket portal",
+        "body": "It would be great to have a dark mode toggle in the Support Desk UI for late-night on-call shifts.",
+        "message_id": "<eval-49-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "alice@acme.com",
+        "subject": "Re: [#49] Support dark mode in ticket portal",
+        "body": "Adding another detail: this started happening right after yesterday's deployment.",
+        "message_id": "<eval-49-2@test.local>",
+        "in_reply_to": null,
+        "references": "<unrelated@test.local> <eval-49-1@test.local>"
+      }
+    ]
+  },
+  {
+    "thread_id": 50,
+    "expected_category": "Feature Request",
+    "expected_priority": "low",
+    "messages": [
+      {
+        "sender": "bob@globex.com",
+        "subject": "[#50] Export audit trail as CSV",
+        "body": "Can you add a CSV export button on the Audit Trail tab for quarterly compliance reviews?",
+        "message_id": "<eval-50-1@test.local>",
+        "in_reply_to": null,
+        "references": null
+      },
+      {
+        "sender": "bob@globex.com",
+        "subject": "Re: [#50] Export audit trail as CSV",
+        "body": "Quick update: we tried clearing browser cache and the same behavior persists.",
+        "message_id": "<eval-50-2@test.local>",
+        "in_reply_to": null,
+        "references": null
+      }
+    ]
+  }
+]

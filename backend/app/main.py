@@ -1,10 +1,13 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
+import mimetypes
+from pathlib import Path
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, text
+from fastapi.responses import FileResponse
+from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -12,12 +15,15 @@ from app.database import Base, SessionLocal, engine, get_db
 from app.models import (
     AIRun,
     Assignment,
+    Attachment,
     AuditEvent,
     Client,
     Comment,
     MailboxSetting,
     Message,
     Notification,
+    Project,
+    ProjectMember,
     Ticket,
     TicketStatus,
     User,
@@ -32,20 +38,29 @@ from app.schemas import (
     AssignIn,
     AssignmentOut,
     AuditEventOut,
+    ClientCreateIn,
     ClientOut,
     ClientReplyIn,
     CommentCreateIn,
     CommentOut,
+    LoginIn,
     MailboxSettingIn,
     MailboxSettingOut,
     NotificationOut,
+    ProjectAssignIn,
+    ProjectCreateIn,
+    ProjectOut,
     StatusUpdateIn,
     TestEmailIn,
     TicketDetailOut,
     TicketOut,
+    TokenOut,
     UserOut,
+    UserCreateIn,
+    UserUpdateIn,
 )
 from app.services.ai_service import run_reply_draft, run_summary, run_triage
+from app.services.auth import create_access_token, decode_access_token, hash_password, verify_password
 from app.services.imap_poller import poll_mailbox_once, test_imap_connection
 from app.services.smtp_sender import send_smtp_email
 from app.services.threading import DuplicateMessageError, ingest_incoming_email
@@ -74,17 +89,59 @@ def _ensure_schema_and_seed() -> None:
                     "ADD COLUMN IF NOT EXISTS smtp_port INTEGER NOT NULL DEFAULT 587"
                 )
             )
+            conn.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN IF NOT EXISTS can_reply BOOLEAN NOT NULL DEFAULT FALSE"
+                )
+            )
+            conn.execute(
+                text(
+                    "UPDATE users SET role = 'admin', can_reply = TRUE WHERE role = 'agent'"
+                )
+            )
+            conn.execute(
+                text(
+                    "UPDATE users SET can_reply = TRUE WHERE role = 'admin'"
+                )
+            )
+            conn.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255) NOT NULL DEFAULT ''"
+                )
+            )
+            conn.execute(
+                text(
+                    "ALTER TABLE tickets "
+                    "ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES projects(id)"
+                )
+            )
 
     with SessionLocal() as db:
+        default_pw_hash = hash_password("password123")
         if db.scalar(select(User.id).limit(1)) is None:
             db.add_all(
                 [
-                    User(name="Sarah (Agent)", email="sarah@supportdesk.local", role="agent"),
-                    User(name="Alex (Member)", email="alex@supportdesk.local", role="member"),
-                    User(name="Priya (Member)", email="priya@supportdesk.local", role="member"),
-                    User(name="Jordan (Admin)", email="jordan@supportdesk.local", role="admin"),
+                    User(name="Jordan (Admin)", email="jordan@supportdesk.local", password_hash=default_pw_hash, role="admin", can_reply=True),
+                    User(name="Maya (Lead)", email="maya@supportdesk.local", password_hash=default_pw_hash, role="lead", can_reply=True),
+                    User(name="Alex (Member)", email="alex@supportdesk.local", password_hash=default_pw_hash, role="member", can_reply=False),
+                    User(name="Priya (Member)", email="priya@supportdesk.local", password_hash=default_pw_hash, role="member", can_reply=False),
                 ]
             )
+        else:
+            for existing_user in db.scalars(select(User).where(User.password_hash == "")).all():
+                existing_user.password_hash = default_pw_hash
+            if db.scalar(select(User).where(User.email == "maya@supportdesk.local")) is None:
+                db.add(
+                    User(
+                        name="Maya (Lead)",
+                        email="maya@supportdesk.local",
+                        password_hash=default_pw_hash,
+                        role="lead",
+                        can_reply=True,
+                    )
+                )
         if db.scalar(select(Client.id).limit(1)) is None:
             db.add_all(
                 [
@@ -92,6 +149,29 @@ def _ensure_schema_and_seed() -> None:
                     Client(name="Globex", email_domain="globex.com"),
                 ]
             )
+        db.flush()
+        if db.scalar(select(Project.id).limit(1)) is None:
+            acme = db.scalar(select(Client).where(Client.email_domain == "acme.com"))
+            globex = db.scalar(select(Client).where(Client.email_domain == "globex.com"))
+            lead = db.scalar(select(User).where(User.role == "lead"))
+            members = db.scalars(select(User).where(User.role == "member").order_by(User.id)).all()
+            if acme and lead:
+                p1 = Project(client_id=acme.id, name="Billing Portal", lead_id=lead.id)
+                p2 = Project(client_id=acme.id, name="Mobile App", lead_id=lead.id)
+                db.add_all([p1, p2])
+                db.flush()
+                for m in members[:2]:
+                    db.add(ProjectMember(project_id=p1.id, user_id=m.id))
+                if members:
+                    db.add(ProjectMember(project_id=p2.id, user_id=members[0].id))
+            if globex and lead:
+                p3 = Project(client_id=globex.id, name="Cloud API", lead_id=lead.id)
+                db.add(p3)
+                db.flush()
+                if len(members) > 1:
+                    db.add(ProjectMember(project_id=p3.id, user_id=members[1].id))
+                elif members:
+                    db.add(ProjectMember(project_id=p3.id, user_id=members[0].id))
         if db.scalar(select(MailboxSetting.id).limit(1)) is None:
             db.add(MailboxSetting())
         db.commit()
@@ -119,9 +199,10 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Support Desk API", version="0.4.0", lifespan=lifespan)
+_cors_list = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_cors_list or ["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -147,6 +228,8 @@ def _to_ticket_out(
         id=ticket.id,
         client_id=ticket.client_id,
         client_name=ticket.client.name if ticket.client else "Unassigned",
+        project_id=ticket.project_id,
+        project_name=ticket.project.name if ticket.project else None,
         subject=ticket.subject,
         status=ticket.status,
         priority=ticket.priority,
@@ -165,14 +248,210 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def get_optional_current_user(
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Resolve authenticated user from Bearer token if provided."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    payload = decode_access_token(token)
+    if payload is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token.",
+        )
+    user = db.get(User, payload.get("sub"))
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found.",
+        )
+    return user
+
+
+@app.post("/auth/login", response_model=TokenOut)
+def login(payload: LoginIn, db: Session = Depends(get_db)) -> TokenOut:
+    """Authenticate a user with email and password stored in the database."""
+    email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+    token = create_access_token(user.id, user.role)
+    return TokenOut(access_token=token, user=UserOut.model_validate(user))
+
+
+@app.get("/auth/me", response_model=UserOut)
+def auth_me(current_user: User | None = Depends(get_optional_current_user)) -> UserOut:
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated.",
+        )
+    return UserOut.model_validate(current_user)
+
+
 @app.get("/users", response_model=list[UserOut])
 def list_users(db: Session = Depends(get_db)) -> list[UserOut]:
     return [UserOut.model_validate(u) for u in db.scalars(select(User).order_by(User.id)).all()]
 
 
+def _require_admin(db: Session, actor_id: int | None) -> User | None:
+    if actor_id is None:
+        return None
+    actor = db.get(User, actor_id)
+    if actor is None or actor.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin role required.",
+        )
+    return actor
+
+
+@app.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def create_user(
+    payload: UserCreateIn,
+    actor_id: int | None = Query(default=None),
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> UserOut:
+    _require_admin(db, current_user.id if current_user else actor_id)
+    email = payload.email.strip().lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Email already exists")
+    user = User(
+        name=payload.name,
+        email=email,
+        password_hash=hash_password(payload.password),
+        role=payload.role,
+        can_reply=payload.can_reply if payload.role == "member" else True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return UserOut.model_validate(user)
+
+
+@app.patch("/users/{target_user_id}", response_model=UserOut)
+def update_user_role(
+    target_user_id: int,
+    payload: UserUpdateIn,
+    actor_id: int | None = Query(default=None),
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> UserOut:
+    _require_admin(db, current_user.id if current_user else actor_id)
+    user = db.get(User, target_user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if payload.role is not None:
+        user.role = payload.role
+        if payload.role in ("admin", "lead"):
+            user.can_reply = True
+    if payload.can_reply is not None:
+        user.can_reply = payload.can_reply
+    db.commit()
+    db.refresh(user)
+    return UserOut.model_validate(user)
+
+
 @app.get("/clients", response_model=list[ClientOut])
 def list_clients(db: Session = Depends(get_db)) -> list[ClientOut]:
     return [ClientOut.model_validate(c) for c in db.scalars(select(Client).order_by(Client.id)).all()]
+
+
+@app.post("/clients", response_model=ClientOut, status_code=status.HTTP_201_CREATED)
+def create_client(
+    payload: ClientCreateIn,
+    actor_id: int | None = Query(default=None),
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> ClientOut:
+    _require_admin(db, current_user.id if current_user else actor_id)
+    domain = payload.email_domain.strip().lower()
+    if db.scalar(select(Client).where(Client.email_domain == domain)):
+        raise HTTPException(status_code=409, detail="Client domain already exists")
+    client = Client(name=payload.name.strip(), email_domain=domain)
+    db.add(client)
+    db.commit()
+    db.refresh(client)
+    return ClientOut.model_validate(client)
+
+
+def _to_project_out(db: Session, project: Project) -> ProjectOut:
+    users_by_id = {u.id: u.name for u in db.scalars(select(User)).all()}
+    member_ids = [m.user_id for m in project.members]
+    return ProjectOut(
+        id=project.id,
+        client_id=project.client_id,
+        client_name=project.client.name if project.client else "",
+        name=project.name,
+        lead_id=project.lead_id,
+        lead_name=users_by_id.get(project.lead_id) if project.lead_id else None,
+        member_ids=member_ids,
+        member_names=[users_by_id.get(uid, f"User #{uid}") for uid in member_ids],
+    )
+
+
+@app.get("/projects", response_model=list[ProjectOut])
+def list_projects(
+    client_id: int | None = None, db: Session = Depends(get_db)
+) -> list[ProjectOut]:
+    stmt = select(Project).order_by(Project.id)
+    if client_id is not None:
+        stmt = stmt.where(Project.client_id == client_id)
+    projects = db.scalars(stmt).all()
+    return [_to_project_out(db, p) for p in projects]
+
+
+@app.post("/projects", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
+def create_project(
+    payload: ProjectCreateIn,
+    actor_id: int | None = Query(default=None),
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> ProjectOut:
+    _require_admin(db, current_user.id if current_user else actor_id)
+    if db.get(Client, payload.client_id) is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    project = Project(
+        client_id=payload.client_id,
+        name=payload.name.strip(),
+        lead_id=payload.lead_id,
+    )
+    db.add(project)
+    db.flush()
+    for uid in payload.member_ids:
+        db.add(ProjectMember(project_id=project.id, user_id=uid))
+    db.commit()
+    db.refresh(project)
+    return _to_project_out(db, project)
+
+
+@app.get("/attachments/{attachment_id}")
+def get_attachment(
+    attachment_id: int,
+    download: bool = False,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    """Open or download an email attachment in its original file format."""
+    att = db.get(Attachment, attachment_id)
+    if att is None:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    file_path = Path(att.storage_path)
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Attachment file missing on disk")
+    media_type, _ = mimetypes.guess_type(att.file_name)
+    return FileResponse(
+        path=file_path,
+        media_type=media_type or "application/octet-stream",
+        filename=att.file_name,
+        content_disposition_type="attachment" if download else "inline",
+    )
 
 
 @app.post(
@@ -221,16 +500,22 @@ def list_tickets(
     client_id: int | None = None,
     ticket_status: str | None = Query(default=None, alias="status"),
     assignee_id: int | None = None,
+    current_user_auth: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ) -> list[TicketOut]:
+    effective_user_id = (
+        current_user_auth.id
+        if isinstance(current_user_auth, User)
+        else user_id
+    )
     stmt = select(Ticket)
     if tab == "open":
         stmt = stmt.where(
             Ticket.status.notin_([TicketStatus.RESOLVED.value, TicketStatus.CLOSED.value])
         )
-    elif tab == "my" and user_id is not None:
+    elif tab == "my" and effective_user_id is not None:
         stmt = stmt.join(Assignment, Assignment.ticket_id == Ticket.id).where(
-            Assignment.user_id == user_id
+            Assignment.user_id == effective_user_id
         )
 
     if client_id is not None:
@@ -242,12 +527,21 @@ def list_tickets(
             Ticket.id.in_(select(Assignment.ticket_id).where(Assignment.user_id == assignee_id))
         )
 
-    # Role-based restriction: members only see tickets assigned to them
-    if user_id is not None:
-        current_user = db.get(User, user_id)
+    # Role-based restriction: members see assigned tickets; leads see assigned or led-project tickets
+    if effective_user_id is not None:
+        current_user = db.get(User, effective_user_id)
         if current_user and current_user.role == "member":
             stmt = stmt.where(
-                Ticket.id.in_(select(Assignment.ticket_id).where(Assignment.user_id == user_id))
+                Ticket.id.in_(select(Assignment.ticket_id).where(Assignment.user_id == effective_user_id))
+            )
+        elif current_user and current_user.role == "lead":
+            led_project_ids = select(Project.id).where(Project.lead_id == effective_user_id)
+            assigned_ticket_ids = select(Assignment.ticket_id).where(Assignment.user_id == effective_user_id)
+            stmt = stmt.where(
+                or_(
+                    Ticket.id.in_(assigned_ticket_ids),
+                    Ticket.project_id.in_(led_project_ids),
+                )
             )
 
     tickets = db.scalars(stmt.order_by(Ticket.id.desc())).all()
@@ -255,10 +549,41 @@ def list_tickets(
 
 
 @app.get("/tickets/{ticket_id}", response_model=TicketDetailOut)
-def get_ticket_detail(ticket_id: int, db: Session = Depends(get_db)) -> TicketDetailOut:
+def get_ticket_detail(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    user_id: int | None = None,
+    current_user_auth: User | None = Depends(get_optional_current_user),
+) -> TicketDetailOut:
     ticket = db.get(Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
+
+    effective_user_id = (
+        current_user_auth.id
+        if isinstance(current_user_auth, User)
+        else user_id
+    )
+    if effective_user_id is not None:
+        current_user = db.get(User, effective_user_id)
+        if current_user and current_user.role == "member":
+            assigned_ids = {a.user_id for a in ticket.assignments}
+            if effective_user_id not in assigned_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Members can only view tickets assigned to them.",
+                )
+        elif current_user and current_user.role == "lead":
+            assigned_ids = {a.user_id for a in ticket.assignments}
+            led_ids = {
+                p.id
+                for p in db.scalars(select(Project).where(Project.lead_id == effective_user_id)).all()
+            }
+            if effective_user_id not in assigned_ids and ticket.project_id not in led_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Leads can only view tickets assigned to them or their projects.",
+                )
 
     users_by_id = {u.id: u.name for u in db.scalars(select(User)).all()}
     assignments = [
@@ -359,6 +684,11 @@ def confirm_ai_triage(
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
     actor = db.get(User, payload.actor_id)
+    if actor is not None and actor.role == "member":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only agents or admins can confirm triage.",
+        )
     actor_name = actor.name if actor else f"user:{payload.actor_id}"
 
     ticket.category = payload.category
@@ -366,14 +696,13 @@ def confirm_ai_triage(
 
     if payload.assignee_id is not None:
         assignee = db.get(User, payload.assignee_id)
-        if assignee is not None:
-            existing = db.scalar(
-                select(Assignment).where(
-                    Assignment.ticket_id == ticket_id,
-                    Assignment.user_id == payload.assignee_id,
-                )
-            )
-            if existing is None:
+        if assignee is not None and assignee.role == "member":
+            existing_assignments = db.scalars(
+                select(Assignment).where(Assignment.ticket_id == ticket_id)
+            ).all()
+            if not any(a.user_id == payload.assignee_id for a in existing_assignments):
+                for old_a in existing_assignments:
+                    db.delete(old_a)
                 db.add(
                     Assignment(
                         ticket_id=ticket_id,
@@ -440,7 +769,11 @@ def generate_ai_draft(
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
     result, run = run_reply_draft(
-        db, ticket, tone=payload.tone, summary_text=payload.summary
+        db,
+        ticket,
+        tone=payload.tone,
+        summary_text=payload.summary,
+        sender_name=payload.sender_name,
     )
     if result is None:
         return AIDraftOut(
@@ -500,6 +833,11 @@ def send_client_reply(
     author = db.get(User, payload.author_id)
     if author is None:
         raise HTTPException(status_code=404, detail="User not found")
+    if author.role == "member" and not author.can_reply:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This member does not have permission to reply to clients.",
+        )
 
     ordered_msgs = sorted(ticket.messages, key=lambda m: m.sent_at)
     inbound_msgs = [m for m in ordered_msgs if m.direction == "in"]
@@ -592,12 +930,31 @@ def get_ticket_audit(
     ticket_id: int,
     event_type: str | None = None,
     actor: str | None = None,
+    user_id: int | None = None,
     db: Session = Depends(get_db),
 ) -> list[AuditEventOut]:
     """Return the append-only audit log for a ticket, filterable by type and actor."""
     ticket = db.get(Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
+
+    if user_id is not None:
+        viewer = db.get(User, user_id)
+        if viewer and viewer.role == "member":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Members cannot view audit logs.",
+            )
+        if viewer:
+            db.add(
+                AuditEvent(
+                    ticket_id=ticket_id,
+                    actor=viewer.name,
+                    event_type="audit_viewed",
+                    payload={"role": viewer.role},
+                )
+            )
+            db.commit()
 
     stmt = select(AuditEvent).where(AuditEvent.ticket_id == ticket_id)
     if event_type:
@@ -609,9 +966,66 @@ def get_ticket_audit(
     return [AuditEventOut.model_validate(r) for r in rows]
 
 
+@app.post("/tickets/{ticket_id}/assign-project", response_model=TicketDetailOut)
+def assign_ticket_to_project(
+    ticket_id: int,
+    payload: ProjectAssignIn,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> TicketDetailOut:
+    """Admin assigns a ticket to a Project and routes it to that Project's Lead."""
+    actor_id = current_user.id if isinstance(current_user, User) else payload.actor_id
+    _require_admin(db, actor_id)
+
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    project = db.get(Project, payload.project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    ticket.project_id = project.id
+    if project.lead_id is not None:
+        lead = db.get(User, project.lead_id)
+        for old_a in db.scalars(select(Assignment).where(Assignment.ticket_id == ticket_id)).all():
+            db.delete(old_a)
+        db.add(
+            Assignment(
+                ticket_id=ticket_id,
+                user_id=project.lead_id,
+                added_by=actor_id,
+            )
+        )
+        db.add(
+            Notification(
+                user_id=project.lead_id,
+                ticket_id=ticket_id,
+                message=f"Project '{project.name}' Ticket #{ticket.id} routed to you: {ticket.subject}",
+            )
+        )
+        db.add(
+            AuditEvent(
+                ticket_id=ticket_id,
+                actor=(db.get(User, actor_id).name if db.get(User, actor_id) else "Admin"),
+                event_type="project_assigned",
+                payload={
+                    "project_name": project.name,
+                    "lead_name": lead.name if lead else None,
+                },
+            )
+        )
+
+    db.commit()
+    db.refresh(ticket)
+    return get_ticket_detail(ticket_id, db)
+
+
 @app.post("/tickets/{ticket_id}/assign", response_model=TicketDetailOut)
 def assign_member(
-    ticket_id: int, payload: AssignIn, db: Session = Depends(get_db)
+    ticket_id: int,
+    payload: AssignIn,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
 ) -> TicketDetailOut:
     ticket = db.get(Ticket, ticket_id)
     if ticket is None:
@@ -619,14 +1033,49 @@ def assign_member(
     assignee = db.get(User, payload.user_id)
     if assignee is None:
         raise HTTPException(status_code=404, detail="User not found")
-    actor = db.get(User, payload.added_by)
-
-    existing = db.scalar(
-        select(Assignment).where(
-            Assignment.ticket_id == ticket_id, Assignment.user_id == payload.user_id
+    actor_id = current_user.id if isinstance(current_user, User) else payload.added_by
+    actor = db.get(User, actor_id)
+    if actor is not None and actor.role == "member":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins or project leads can assign tickets.",
         )
-    )
-    if existing is None:
+    if actor is not None and actor.role == "lead":
+        if assignee.role != "member":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Project leads can only assign tickets to team members.",
+            )
+        if ticket.project_id is not None:
+            proj_member_ids = {
+                pm.user_id
+                for pm in db.scalars(
+                    select(ProjectMember).where(ProjectMember.project_id == ticket.project_id)
+                ).all()
+            }
+            if assignee.id not in proj_member_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Assignee is not a member of this ticket's project.",
+                )
+    elif assignee.role not in ("member", "lead"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only project leads or team members can be assigned to tickets.",
+        )
+
+    existing_assignments = db.scalars(
+        select(Assignment).where(Assignment.ticket_id == ticket_id)
+    ).all()
+    already_same = any(a.user_id == payload.user_id for a in existing_assignments)
+    if not already_same:
+        previous_names = []
+        for old_a in existing_assignments:
+            old_u = db.get(User, old_a.user_id)
+            if old_u:
+                previous_names.append(old_u.name)
+            db.delete(old_a)
+
         db.add(
             Assignment(
                 ticket_id=ticket_id,
@@ -646,7 +1095,11 @@ def assign_member(
                 ticket_id=ticket_id,
                 actor=actor.name if actor else f"user:{payload.added_by}",
                 event_type="assigned",
-                payload={"assignee_id": assignee.id, "assignee_name": assignee.name},
+                payload={
+                    "assignee_id": assignee.id,
+                    "assignee_name": assignee.name,
+                    "previous_assignee": previous_names[0] if previous_names else None,
+                },
             )
         )
         db.commit()
@@ -659,6 +1112,13 @@ def assign_member(
 def update_ticket_status(
     ticket_id: int, payload: StatusUpdateIn, db: Session = Depends(get_db)
 ) -> TicketDetailOut:
+    if payload.actor_id is not None:
+        actor = db.get(User, payload.actor_id)
+        if actor is not None and actor.role == "member":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only agents or admins can change ticket status.",
+            )
     ticket = db.get(Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
@@ -731,8 +1191,12 @@ def get_mailbox_settings(db: Session = Depends(get_db)) -> MailboxSettingOut:
 
 @app.put("/settings/mailbox", response_model=MailboxSettingOut)
 def update_mailbox_settings(
-    payload: MailboxSettingIn, db: Session = Depends(get_db)
+    payload: MailboxSettingIn,
+    user_id: int | None = None,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
 ) -> MailboxSettingOut:
+    _require_admin(db, current_user.id if current_user else user_id)
     s = db.scalar(select(MailboxSetting).limit(1)) or MailboxSetting()
     s.imap_host = payload.imap_host
     s.imap_port = payload.imap_port
@@ -749,7 +1213,12 @@ def update_mailbox_settings(
 
 
 @app.post("/settings/mailbox/test")
-def test_mailbox(db: Session = Depends(get_db)) -> dict[str, str | bool]:
+def test_mailbox(
+    user_id: int | None = None,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str | bool]:
+    _require_admin(db, current_user.id if current_user else user_id)
     s = db.scalar(select(MailboxSetting).limit(1))
     if s is None:
         return {"ok": False, "message": "Mailbox not configured."}
@@ -760,5 +1229,10 @@ def test_mailbox(db: Session = Depends(get_db)) -> dict[str, str | bool]:
 
 
 @app.post("/settings/mailbox/poll-now")
-def poll_now(db: Session = Depends(get_db)) -> dict:
+def poll_now(
+    user_id: int | None = None,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    _require_admin(db, current_user.id if current_user else user_id)
     return poll_mailbox_once(db, settings.storage_dir)

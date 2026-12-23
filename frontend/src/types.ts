@@ -9,7 +9,19 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: string;
+  role: "member" | "lead" | "admin";
+  can_reply: boolean;
+}
+
+export interface Project {
+  id: number;
+  client_id: number;
+  client_name: string;
+  name: string;
+  lead_id: number | null;
+  lead_name: string | null;
+  member_ids: number[];
+  member_names: string[];
 }
 
 export interface Client {
@@ -58,6 +70,8 @@ export interface Ticket {
   id: number;
   client_id: number | null;
   client_name: string;
+  project_id: number | null;
+  project_name: string | null;
   subject: string;
   status: TicketStatus;
   priority: string | null;

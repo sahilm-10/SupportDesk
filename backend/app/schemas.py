@@ -11,8 +11,33 @@ class UserOut(BaseModel):
     name: str
     email: str
     role: str
+    can_reply: bool = False
 
     model_config = {"from_attributes": True}
+
+
+class UserCreateIn(BaseModel):
+    name: str = Field(..., min_length=1)
+    email: str = Field(..., min_length=3)
+    password: str = Field(default="password123", min_length=4)
+    role: Literal["member", "lead", "admin"] = "member"
+    can_reply: bool = False
+
+
+class LoginIn(BaseModel):
+    email: str = Field(..., min_length=3)
+    password: str = Field(..., min_length=1)
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class UserUpdateIn(BaseModel):
+    role: Literal["member", "lead", "admin"] | None = None
+    can_reply: bool | None = None
 
 
 class ClientOut(BaseModel):
@@ -21,6 +46,34 @@ class ClientOut(BaseModel):
     email_domain: str
 
     model_config = {"from_attributes": True}
+
+
+class ClientCreateIn(BaseModel):
+    name: str = Field(..., min_length=1)
+    email_domain: str = Field(..., min_length=3)
+
+
+class ProjectOut(BaseModel):
+    id: int
+    client_id: int
+    client_name: str
+    name: str
+    lead_id: int | None
+    lead_name: str | None = None
+    member_ids: list[int] = []
+    member_names: list[str] = []
+
+
+class ProjectCreateIn(BaseModel):
+    client_id: int
+    name: str = Field(..., min_length=1)
+    lead_id: int | None = None
+    member_ids: list[int] = []
+
+
+class ProjectAssignIn(BaseModel):
+    project_id: int
+    actor_id: int
 
 
 class TestEmailIn(BaseModel):
@@ -102,6 +155,8 @@ class TicketOut(BaseModel):
     id: int
     client_id: int | None
     client_name: str
+    project_id: int | None = None
+    project_name: str | None = None
     subject: str
     status: str
     priority: str | None
@@ -147,6 +202,7 @@ class AISummaryOut(BaseModel):
 class AIDraftIn(BaseModel):
     tone: Literal["brief", "moderate", "detailed"] = "moderate"
     summary: str | None = None
+    sender_name: str = "Support Team"
 
 
 class AIDraftOut(BaseModel):
@@ -172,7 +228,8 @@ class AssignIn(BaseModel):
 
 class StatusUpdateIn(BaseModel):
     status: TicketStatus
-    actor: str = "agent"
+    actor: str = "admin"
+    actor_id: int | None = None
 
 
 class NotificationOut(BaseModel):
