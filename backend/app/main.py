@@ -7,7 +7,7 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from sqlalchemy import or_, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -47,6 +47,7 @@ from app.schemas import (
     MailboxSettingIn,
     MailboxSettingOut,
     NotificationOut,
+    PriorityUpdateIn,
     ProjectAssignIn,
     ProjectCreateIn,
     ProjectOut,
@@ -116,6 +117,12 @@ def _ensure_schema_and_seed() -> None:
                 text(
                     "ALTER TABLE tickets "
                     "ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES projects(id)"
+                )
+            )
+            conn.execute(
+                text(
+                    "UPDATE tickets t SET client_id = p.client_id "
+                    "FROM projects p WHERE t.project_id = p.id AND t.client_id IS NULL"
                 )
             )
 
@@ -353,10 +360,26 @@ def update_user_role(
     current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ) -> UserOut:
-    _require_admin(db, current_user.id if current_user else actor_id)
+    effective_actor_id = current_user.id if isinstance(current_user, User) else actor_id
+    actor = db.get(User, effective_actor_id) if effective_actor_id is not None else None
     user = db.get(User, target_user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
+
+    if actor is not None and actor.role == "lead":
+        if payload.role is not None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only admins can change user roles.",
+            )
+        if user.role != "member":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Project leads can only manage reply permissions for team members.",
+            )
+    else:
+        _require_admin(db, effective_actor_id)
+
     if payload.role is not None:
         user.role = payload.role
         if payload.role in ("admin", "lead"):
@@ -427,9 +450,28 @@ def create_project(
     _require_admin(db, current_user.id if current_user else actor_id)
     if db.get(Client, payload.client_id) is None:
         raise HTTPException(status_code=404, detail="Client not found")
+    clean_name = payload.name.strip()
+    dup = db.scalar(
+        select(Project).where(
+            Project.client_id == payload.client_id,
+            func.lower(Project.name) == clean_name.lower(),
+        )
+    )
+    if dup is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A project with this name already exists for this client.",
+        )
+    if payload.lead_id is not None:
+        lead_user = db.get(User, payload.lead_id)
+        if lead_user is None or lead_user.role != "lead":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Project lead must be a user with the Lead role.",
+            )
     project = Project(
         client_id=payload.client_id,
-        name=payload.name.strip(),
+        name=clean_name,
         lead_id=payload.lead_id,
     )
     db.add(project)
@@ -455,8 +497,27 @@ def update_project(
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
     if payload.name is not None and payload.name.strip():
-        project.name = payload.name.strip()
+        clean_name = payload.name.strip()
+        dup = db.scalar(
+            select(Project).where(
+                Project.client_id == project.client_id,
+                func.lower(Project.name) == clean_name.lower(),
+                Project.id != project_id,
+            )
+        )
+        if dup is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A project with this name already exists for this client.",
+            )
+        project.name = clean_name
     if payload.lead_id is not None:
+        lead_user = db.get(User, payload.lead_id)
+        if lead_user is None or lead_user.role != "lead":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Project lead must be a user with the Lead role.",
+            )
         project.lead_id = payload.lead_id
     if payload.member_ids is not None:
         for old_pm in db.scalars(
@@ -1023,6 +1084,8 @@ def assign_ticket_to_project(
         raise HTTPException(status_code=404, detail="Project not found")
 
     ticket.project_id = project.id
+    if project.client_id is not None:
+        ticket.client_id = project.client_id
     if project.lead_id is not None:
         lead = db.get(User, project.lead_id)
         for old_a in db.scalars(select(Assignment).where(Assignment.ticket_id == ticket_id)).all():
@@ -1171,6 +1234,47 @@ def update_ticket_status(
                 actor=payload.actor,
                 event_type="status_changed",
                 payload={"old_status": old_status, "new_status": new_status},
+            )
+        )
+        db.commit()
+        db.refresh(ticket)
+
+    return get_ticket_detail(ticket_id, db)
+
+
+@app.patch("/tickets/{ticket_id}/priority", response_model=TicketDetailOut)
+def update_ticket_priority(
+    ticket_id: int,
+    payload: PriorityUpdateIn,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+) -> TicketDetailOut:
+    """Update ticket priority while the ticket is not Resolved or Closed."""
+    actor_id = current_user.id if isinstance(current_user, User) else payload.actor_id
+    actor = db.get(User, actor_id) if actor_id is not None else None
+    if actor is not None and actor.role == "member":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins or project leads can change ticket priority.",
+        )
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if ticket.status in (TicketStatus.RESOLVED.value, TicketStatus.CLOSED.value):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Priority cannot be changed once the ticket is resolved or closed.",
+        )
+
+    old_priority = ticket.priority
+    if old_priority != payload.priority:
+        ticket.priority = payload.priority
+        db.add(
+            AuditEvent(
+                ticket_id=ticket_id,
+                actor=actor.name if actor else payload.actor,
+                event_type="priority_changed",
+                payload={"old_priority": old_priority, "new_priority": payload.priority},
             )
         )
         db.commit()

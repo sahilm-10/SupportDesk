@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Client, MailboxSettings, Project, User } from "../types";
 import { displayName } from "../utils";
@@ -99,6 +99,24 @@ export function AdminSettingsPage({
 
   const teamMembers = users.filter((u) => u.role === "member");
   const projectLeads = users.filter((u) => u.role === "lead");
+
+  useEffect(() => {
+    if (openProjectMenuId === null) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(".popover-wrap")) {
+        setOpenProjectMenuId(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenProjectMenuId(null);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [openProjectMenuId]);
 
   const handleToggleExistingMember = async (project: Project, memberId: number) => {
     const exists = project.member_ids.includes(memberId);

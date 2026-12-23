@@ -47,6 +47,8 @@ export function formatAuditDetails(ev: AuditEvent): string {
       return `Routed to project "${String(p.project_name || "")}" (Lead: ${displayName(String(p.lead_name || "unassigned"))})`;
     case "status_changed":
       return `Status changed from "${String(p.old_status || "")}" to "${String(p.new_status || "")}"`;
+    case "priority_changed":
+      return `Priority changed from "${String(p.old_priority || "none")}" to "${String(p.new_priority || "")}"`;
     case "internal_comment_added":
       return "Added an internal team note";
     case "client_reply_sent":

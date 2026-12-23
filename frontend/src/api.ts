@@ -152,6 +152,16 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ status, actor, actor_id: actorId }),
     }),
+  updatePriority: (
+    ticketId: number,
+    priority: "low" | "medium" | "high" | "urgent",
+    actor: string,
+    actorId: number
+  ) =>
+    request<TicketDetail>(`/tickets/${ticketId}/priority`, {
+      method: "PATCH",
+      body: JSON.stringify({ priority, actor, actor_id: actorId }),
+    }),
   addComment: (ticketId: number, authorId: number, body: string) =>
     request<TicketDetail>(`/tickets/${ticketId}/comments`, {
       method: "POST",

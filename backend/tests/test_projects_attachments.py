@@ -158,3 +158,55 @@ def test_client_filter_and_admin_to_lead_to_project_member_flow(client_api) -> N
     assert upd.status_code == 200
     assert upd.json()["member_ids"] == [4]
     assert tc.post(f"/tickets/{t1}/assign", json={"user_id": 4, "added_by": 2}).status_code == 200
+
+    # Duplicate project name for same client -> 409 Conflict
+    dup_proj = tc.post(
+        "/projects",
+        params={"actor_id": 1},
+        json={"client_id": 1, "name": "billing portal", "lead_id": 2, "member_ids": []},
+    )
+    assert dup_proj.status_code == 409
+
+    # Non-lead user cannot be set as project lead -> 400
+    bad_lead = tc.post(
+        "/projects",
+        params={"actor_id": 1},
+        json={"client_id": 1, "name": "Data Sync", "lead_id": 3, "member_ids": []},
+    )
+    assert bad_lead.status_code == 400
+
+    # Unassigned-domain ticket gets client_id synced when assigned to a project
+    t_unassigned = tc.post(
+        "/tickets/test-email",
+        json={
+            "sender": "guest@gmail.com",
+            "subject": "Unknown domain ticket",
+            "body": "Need help",
+            "message_id": "<unassigned-1@gmail.com>",
+        },
+    ).json()["id"]
+    routed_u = tc.post(
+        f"/tickets/{t_unassigned}/assign-project",
+        json={"project_id": 1, "actor_id": 1},
+    ).json()
+    assert routed_u["client_name"] == "Acme Corp"
+    assert routed_u["project_name"] == "Billing Portal"
+
+    # Lead (id=2) can grant can_reply to Member (id=3) but cannot change roles
+    assert tc.patch("/users/3", params={"actor_id": 2}, json={"can_reply": True}).status_code == 200
+    assert tc.patch("/users/3", params={"actor_id": 2}, json={"role": "admin"}).status_code == 403
+
+    # Priority can be changed while open, then locked once Resolved
+    p_res = tc.patch(
+        f"/tickets/{t1}/priority",
+        json={"priority": "urgent", "actor": "Maya", "actor_id": 2},
+    )
+    assert p_res.status_code == 200
+    assert p_res.json()["priority"] == "urgent"
+
+    assert tc.patch(f"/tickets/{t1}/status", json={"status": "Resolved", "actor": "Maya", "actor_id": 2}).status_code == 200
+    p_locked = tc.patch(
+        f"/tickets/{t1}/priority",
+        json={"priority": "low", "actor": "Maya", "actor_id": 2},
+    )
+    assert p_locked.status_code == 400

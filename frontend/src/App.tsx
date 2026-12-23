@@ -71,6 +71,27 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(".popover-wrap")) {
+        setShowNotifs(false);
+        setShowUserMenu(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowNotifs(false);
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, []);
+
   const isAdmin = currentUser?.role === "admin";
   const isLead = currentUser?.role === "lead";
   const isMember = currentUser?.role === "member";
@@ -479,6 +500,7 @@ export default function App() {
               ticket={selectedTicket}
               currentUser={currentUser}
               users={users}
+              onUsersChange={setUsers}
               projects={projects}
               onBack={() => setSelectedTicket(null)}
               onTicketUpdated={(updated) => {

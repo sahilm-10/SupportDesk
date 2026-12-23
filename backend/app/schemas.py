@@ -238,6 +238,12 @@ class StatusUpdateIn(BaseModel):
     actor_id: int | None = None
 
 
+class PriorityUpdateIn(BaseModel):
+    priority: Literal["low", "medium", "high", "urgent"]
+    actor: str = "admin"
+    actor_id: int | None = None
+
+
 class NotificationOut(BaseModel):
     id: int
     user_id: int

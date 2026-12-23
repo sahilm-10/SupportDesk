@@ -37,6 +37,7 @@ interface TicketDetailsPageProps {
   ticket: TicketDetail;
   currentUser: User;
   users: User[];
+  onUsersChange: (fn: (prev: User[]) => User[]) => void;
   projects: Project[];
   onBack: () => void;
   onTicketUpdated: (updated: TicketDetail) => void;
@@ -47,6 +48,7 @@ export function TicketDetailsPage({
   ticket,
   currentUser,
   users,
+  onUsersChange,
   projects,
   onBack,
   onTicketUpdated,
@@ -63,6 +65,7 @@ export function TicketDetailsPage({
 
   // Properties state
   const teamMembers = users.filter((u) => u.role === "member");
+  const projectLeads = users.filter((u) => u.role === "lead");
   const selectedProject = ticket.project_id
     ? projects.find((p) => p.id === ticket.project_id) || null
     : null;
@@ -72,10 +75,31 @@ export function TicketDetailsPage({
       : teamMembers;
   const currentAssigneeId = ticket.assignments[0]?.user_id ?? null;
   const availableMembers = scopedMembers.filter((m) => m.id !== currentAssigneeId);
+  const availableLeads = projectLeads.filter((l) => l.id !== currentAssigneeId);
+  const isPriorityLocked = ticket.status === "Resolved" || ticket.status === "Closed";
 
   const [assignProjectId, setAssignProjectId] = useState<string>("");
+  const [assignLeadId, setAssignLeadId] = useState<string>("");
   const [assignUserId, setAssignUserId] = useState<string>("");
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(".popover-wrap")) {
+        setShowMoreMenu(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowMoreMenu(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [showMoreMenu]);
 
   // Triage & summary state
   const [editingTriage, setEditingTriage] = useState(false);
@@ -129,6 +153,13 @@ export function TicketDetailsPage({
     } else {
       setAssignUserId("");
     }
+    if (availableLeads.length > 0) {
+      if (!availableLeads.some((l) => String(l.id) === assignLeadId)) {
+        setAssignLeadId(String(availableLeads[0].id));
+      }
+    } else {
+      setAssignLeadId("");
+    }
   }, [ticket.id, currentAssigneeId, ticket.project_id, users, projects]);
 
   const handleStatusChange = async (newStatus: TicketStatus) => {
@@ -141,6 +172,23 @@ export function TicketDetailsPage({
       );
       onTicketUpdated(updated);
       onNotify(`Status updated to ${newStatus}`, "success");
+    } catch (e) {
+      onNotify((e as Error).message, "error");
+    }
+  };
+
+  const handlePriorityChange = async (
+    newPriority: "low" | "medium" | "high" | "urgent"
+  ) => {
+    try {
+      const updated = await api.updatePriority(
+        ticket.id,
+        newPriority,
+        currentUser.name,
+        currentUser.id
+      );
+      onTicketUpdated(updated);
+      onNotify(`Priority updated to ${newPriority}`, "success");
     } catch (e) {
       onNotify((e as Error).message, "error");
     }
@@ -357,10 +405,15 @@ export function TicketDetailsPage({
               {ticket.priority}
             </span>
           )}
-          <span className="caption">
-            {ticket.client_name}
-            {ticket.project_name ? ` · ${ticket.project_name}` : ""}
-          </span>
+          {ticket.client_id !== null && (
+            <span className="caption">
+              {ticket.client_name}
+              {ticket.project_name ? ` · ${ticket.project_name}` : ""}
+            </span>
+          )}
+          {ticket.client_id === null && ticket.project_name && (
+            <span className="caption">{ticket.project_name}</span>
+          )}
           <span className="caption tabular">
             · Created {formatRelativeTime(ticket.created_at)}
           </span>
@@ -799,6 +852,43 @@ export function TicketDetailsPage({
             )}
           </div>
 
+          <div className="prop-group">
+            <span className="prop-label">Priority</span>
+            {canManageTickets && !isPriorityLocked ? (
+              <select
+                aria-label="Ticket priority"
+                className="control"
+                style={{ width: "100%" }}
+                value={ticket.priority || ""}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    handlePriorityChange(
+                      e.target.value as "low" | "medium" | "high" | "urgent"
+                    );
+                  }
+                }}
+              >
+                {!ticket.priority && <option value="">Select priority</option>}
+                {TRIAGE_PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {p.charAt(0).toUpperCase() + p.slice(1)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="row" style={{ gap: 8 }}>
+                <span className={priorityBadgeClass(ticket.priority)}>
+                  {ticket.priority
+                    ? ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)
+                    : "Not set"}
+                </span>
+                {isPriorityLocked && (
+                  <span className="caption">Locked ({ticket.status})</span>
+                )}
+              </div>
+            )}
+          </div>
+
           {isAdmin && (
             <div className="prop-group">
               <span className="prop-label">Assign to Project Lead</span>
@@ -816,12 +906,12 @@ export function TicketDetailsPage({
                   </>
                 )}
               </div>
-              {clientProjects.length > 0 ? (
-                <>
+              {clientProjects.length > 0 && (
+                <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
                   <select
-                    aria-label="Assign to project lead"
+                    aria-label="Select project"
                     className="control"
-                    style={{ width: "100%", marginBottom: 8 }}
+                    style={{ width: "100%" }}
                     value={assignProjectId}
                     onChange={(e) => setAssignProjectId(e.target.value)}
                   >
@@ -839,9 +929,45 @@ export function TicketDetailsPage({
                   >
                     Assign
                   </button>
-                </>
-              ) : (
-                <span className="caption">No projects available for this client.</span>
+                </div>
+              )}
+              {availableLeads.length > 0 && (
+                <div style={{ display: "grid", gap: 8 }}>
+                  <select
+                    aria-label="Change project lead"
+                    className="control"
+                    style={{ width: "100%" }}
+                    value={assignLeadId}
+                    onChange={(e) => setAssignLeadId(e.target.value)}
+                  >
+                    {availableLeads.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {displayName(l.name)}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-compact"
+                    style={{ width: "100%" }}
+                    onClick={async () => {
+                      if (!assignLeadId) return;
+                      try {
+                        const updated = await api.assignTicket(
+                          ticket.id,
+                          Number(assignLeadId),
+                          currentUser.id
+                        );
+                        onTicketUpdated(updated);
+                        onNotify("Project lead updated", "success");
+                      } catch (e) {
+                        onNotify((e as Error).message, "error");
+                      }
+                    }}
+                  >
+                    {currentAssigneeId !== null ? "Change Lead" : "Assign Lead"}
+                  </button>
+                </div>
               )}
             </div>
           )}
@@ -894,6 +1020,44 @@ export function TicketDetailsPage({
                   </button>
                 </div>
               )}
+            </div>
+          )}
+
+          {isLead && scopedMembers.length > 0 && (
+            <div className="prop-group">
+              <span className="prop-label">Member Client Replies</span>
+              <div style={{ display: "grid", gap: 6 }}>
+                {scopedMembers.map((m) => (
+                  <label key={m.id} className="row space-between" style={{ fontSize: 13 }}>
+                    <span>{displayName(m.name)}</span>
+                    <span className="row" style={{ gap: 6 }}>
+                      <input
+                        type="checkbox"
+                        checked={m.can_reply}
+                        onChange={async (e) => {
+                          try {
+                            const updated = await api.updateUser(currentUser.id, m.id, {
+                              can_reply: e.target.checked,
+                            });
+                            onUsersChange((prev) =>
+                              prev.map((x) => (x.id === m.id ? updated : x))
+                            );
+                            onNotify(
+                              `${displayName(m.name)} ${e.target.checked ? "can now" : "cannot"} reply to clients`,
+                              "success"
+                            );
+                          } catch (err) {
+                            onNotify((err as Error).message, "error");
+                          }
+                        }}
+                      />
+                      <span className="caption">
+                        {m.can_reply ? "Allowed" : "Blocked"}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
           )}
 
